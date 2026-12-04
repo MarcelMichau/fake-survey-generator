@@ -9,6 +9,8 @@ param tags object
 
 // This creates a separate customer directory and its Azure billing link, not an app registration.
 resource tenant 'Microsoft.AzureActiveDirectory/ciamDirectories@2023-05-17-preview' = {
+  // The schema's length limit applies to the prefix. Azure preflight requires the full domain.
+  #disable-next-line BCP335
   name: '${name}.onmicrosoft.com'
   location: location
   tags: tags
