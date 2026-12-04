@@ -16,11 +16,26 @@ The template generates a stable 24-character alphanumeric initial subdomain (`fs
 
 1. Confirm the existing subscription ID and exact Visual Studio Enterprise offer with its owner. Obtain Microsoft confirmation that this offer can link External ID **without** changing its offer, credits, payment method or spending limit. The free core MAU allowance does not establish offer eligibility or credit coverage. Stop if a portal or API requires conversion, payment details or spending-limit removal.
 2. Confirm the operator's tenant-creation permissions and Azure resource/deployment permissions. Use an authorized interactive operator for the first experiment; existing pipeline managed identities/service connections are not assumed to support directory creation. Do not grant new roles in CI as part of this experiment.
-3. Select and approve the two-letter country code and matching External ID data geography from Microsoft's current data-location documentation. They are required inputs rather than inferred from the FSG resource group's South Africa North region. Review immutability and any geography limitations of the preview API.
+3. Select and approve the two-letter country code compatible with **Europe** from Microsoft's current data-location documentation. The standalone template defaults to Europe and the pipeline fixes the tenant geography to Europe; neither infers it from the FSG resource group's South Africa North region. Review immutability and any geography limitations of the preview API.
 4. Confirm `Microsoft.AzureActiveDirectory` provider registration and tenant-name availability using read-only checks. Registration itself is a cloud change and requires the separately approved deployment procedure if missing. Do not use a create request as an eligibility test.
 5. Review the exact selected subscription, existing group, generated tenant name, parameters and planned resource. Request explicit deployment approval. This PR does not authorize creation, subscription changes, billing changes or deletion.
 
-No deployment command is part of this PR's CI. After approval, an operator must deliberately use this standalone entry point, explicitly select the **existing** subscription, provide the approved country/geography and set `deployExternalIdTestTenant=true`. Use an ordinary incremental deployment, not complete mode or a deployment stack that deletes unmanaged resources. Do not use `azd provision` to run the experiment.
+No deployment command runs in PR CI. After approval, an operator can use the separate manual pipeline below. It deliberately uses this standalone entry point, explicitly selects the **existing** subscription, provides the approved country and sets `deployExternalIdTestTenant=true`. It uses an ordinary incremental deployment, not complete mode or a deployment stack that deletes unmanaged resources. Do not use `azd provision` to run the experiment.
+
+## Standalone Azure Pipeline
+
+Register `.azdo/pipelines/external-id-test.yml` as a **new** Azure Pipeline using the existing repository. This task adds its YAML definition only; it does not register or run a hosted pipeline. CI and PR triggers are disabled. A normal manual run compiles the template and runs local guard tests on `ubuntu-24.04`; both deployment confirmations default to false. [Runtime parameters and manual runs](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/runtime-parameters).
+
+Before the first deployment run:
+
+1. Configure the new pipeline's `AZURE_SUBSCRIPTION_ID` variable with the existing FSG subscription ID. Confirm the offer requirements above; this pipeline never changes the subscription, spending limit or payment setup.
+2. Prepare a dedicated Linux self-hosted agent pool (default name `ExternalIdTenantProvisioning`, configurable when queuing). Install Bash, Azure CLI and Bicep CLI 0.49.2. Under the agent's OS account, an authorized human must complete interactive `az login` to the subscription-owning workforce tenant. Use the same CLI configuration directory for the agent process; do not upload or publish its token cache. The account needs the tenant-creation and ARM deployment permissions described in the research note. A stale login must be refreshed interactively before retrying.
+3. Restrict the pool and queue permissions to the experiment's authorized operators and this pipeline. Only run reviewed commits on this credential-bearing agent. Do not grant the application CI pipeline access to it. Pool creation/authorization and user sign-in are manual prerequisites, not changes performed by this PR.
+4. After separate deployment approval and offer confirmation, choose **Run pipeline**, select the reviewed branch/commit, enter the approved uppercase two-letter `countryCode`, and check both `deployTestTenant` and `subscriptionOfferConfirmed`. `UNSET` is deliberately rejected. These confirmations record operator attestations; they do not query Microsoft offer eligibility or replace deployment approval.
+
+The deployment job runs only when `Build.Reason` is `Manual`, validation succeeds and both confirmations are true. Its script repeats the guards, rejects an app-only CLI account, checks that the subscription is enabled, the existing `rg-fake-survey-generator` is accessible and the provider is already registered, then calls `az deployment sub create` with only `infra/external-id-test.bicep`. The script always passes the subscription explicitly and fixes the directory geography to `Europe`. The `westeurope` deployment location stores ARM deployment metadata; it does not change the resource group's South Africa North location. Outputs contain the tenant name and directory/resource IDs. No group creation, provider registration, application deployment or billing changes are included. [Build.Reason values](https://learn.microsoft.com/en-us/azure/devops/pipelines/build/variables#build-variables-devops-services).
+
+The existing `Azure Service Connection` is intentionally not used. The creation API documents delegated user impersonation, while app-only creation is not established by the API contract; see the [caller evidence](entra-external-id-research.md#creation-permissions-and-caller). This pipeline preserves a preauthenticated delegated user context using a Bash task rather than replacing it through `AzureCLI@2`. The account-type check is a local guard, not proof that the caller has all required permissions or that the offer is eligible. End-to-end provisioning remains unverified until an approved run.
 
 ## Local validation without Azure access
 
@@ -28,12 +43,14 @@ No deployment command is part of this PR's CI. After approval, an operator must 
 az bicep build --file infra/external-id-test.bicep --outfile /tmp/fsg-external-id-test.json
 az bicep build --file infra/main.bicep --outfile /tmp/fsg-main.json
 python3 .azdo/tests/test_pipeline.py
+python3 .azdo/tests/test_external_id_pipeline.py
+bash -n .azdo/scripts/deploy-external-id-test.sh
 git diff --check
 ```
 
 Compilation checks Bicep syntax and published resource types. It does not prove offer eligibility, permissions, global name availability, geography acceptance or successful tenant creation. No ARM validation, what-if, deployment or cloud mutation was performed. Bicep CLI 0.49.2 compiles the experiment without diagnostics; the existing main template reports its pre-existing AzPowerShell 14.4 recommendation in `modules/sql.bicep`.
 
-The checked-in Azure Pipelines definition gates candidate publication and infrastructure/database/application deployment on `Build.SourceBranch == refs/heads/main`; PR runs skip them. GitHub Actions runs CodeQL only. The 16 local pipeline safety tests pass. Hosted service configuration outside the repo was not inspected. The PR does not change either workflow.
+The existing application Azure Pipeline gates candidate publication and infrastructure/database/application deployment on `Build.SourceBranch == refs/heads/main`; PR runs skip them. GitHub Actions runs CodeQL only. Both existing workflows remain unchanged. The 16 application pipeline tests and five standalone pipeline tests pass; the latter use a fake Azure CLI and never create a tenant. Hosted service configuration outside the repo was not inspected.
 
 ## After an approved creation
 

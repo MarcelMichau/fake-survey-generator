@@ -15,7 +15,7 @@ param deployExternalIdTestTenant bool = false
   'Asia Pacific'
   'Australia'
 ])
-param externalIdLocation string
+param externalIdLocation string = 'Europe'
 
 @description('Two-letter country code supported in the chosen External ID geography. Confirm the Microsoft data-location table first.')
 @minLength(2)
