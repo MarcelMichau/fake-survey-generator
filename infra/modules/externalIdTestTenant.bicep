@@ -1,0 +1,28 @@
+@description('Initial tenant subdomain, 1–26 alphanumeric characters. Check global availability before creation.')
+@minLength(1)
+@maxLength(26)
+param name string
+
+param location string
+param countryCode string
+param tags object
+
+// This creates a separate customer directory and its Azure billing link, not an app registration.
+resource tenant 'Microsoft.AzureActiveDirectory/ciamDirectories@2023-05-17-preview' = {
+  name: name
+  location: location
+  tags: tags
+  sku: {
+    name: 'Standard'
+    tier: 'A0'
+  }
+  properties: {
+    createTenantProperties: {
+      displayName: 'Fake Survey Generator External ID Test'
+      countryCode: countryCode
+    }
+  }
+}
+
+output id string = tenant.id
+output tenantId string = tenant.properties.tenantId
