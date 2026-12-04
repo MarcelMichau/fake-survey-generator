@@ -13,7 +13,8 @@ resource tenant 'Microsoft.AzureActiveDirectory/ciamDirectories@2023-05-17-previ
   location: location
   tags: tags
   sku: {
-    name: 'Standard'
+    // Azure preflight requires Base for new tenants with this API version.
+    name: 'Base'
     tier: 'A0'
   }
   properties: {

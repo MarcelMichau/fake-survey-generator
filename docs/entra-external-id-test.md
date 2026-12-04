@@ -6,7 +6,7 @@ Status: prepared for review, **not deployed**. Subscription-offer eligibility mu
 
 `infra/external-id-test.bicep` is a standalone subscription-scoped entry point. It uses the same `abbreviations.json`, application name and resource-group naming convention as `infra/main.bicep`, but references the group as **existing**. The checked-in defaults target `rg-fake-survey-generator` in the subscription selected by the operator. The actual subscription ID is supplied to the existing pipeline through `AZURE_SUBSCRIPTION_ID`; it is not checked into this experiment. Azure CLI was not signed in during preparation, so neither the ID nor the offer was verified against Azure.
 
-The resource-group-scoped module creates a customer External ID directory through `Microsoft.AzureActiveDirectory/ciamDirectories@2023-05-17-preview`, with `Standard`/`A0` and `createTenantProperties`. This is a separate Microsoft Entra directory linked to an Azure billing resource, not an ordinary application resource. It does not configure FSG authentication, register an app, create a user flow, migrate users or touch Auth0.
+The resource-group-scoped module creates a customer External ID directory through `Microsoft.AzureActiveDirectory/ciamDirectories@2023-05-17-preview`, with `Base`/`A0` and `createTenantProperties`. Azure what-if rejected the documented `Standard`/`A0` SKU and directed us to use `Base`/`A0`. The module creates a separate directory and its Azure billing link. FSG continues to use Auth0.
 
 Neither `azure.yaml` nor `infra/main.bicep` references this entry point. It is outside the normal azd deployment stack to avoid coupling directory deletion or unlinking to routine application infrastructure changes. It also defaults `deployExternalIdTestTenant` to `false`. Merely merging the files does not create the tenant. Do not add this module to routine provisioning while the experiment remains unapproved.
 
@@ -49,7 +49,7 @@ python3 .azdo/tests/test_pipeline.py
 git diff --check
 ```
 
-Compilation checks Bicep syntax and published resource types. It does not prove offer eligibility, permissions, global name availability, geography acceptance or successful tenant creation. No ARM validation, what-if, deployment or cloud mutation was performed. Bicep CLI 0.49.2 compiles the experiment without diagnostics; the existing main template reports its pre-existing AzPowerShell 14.4 recommendation in `modules/sql.bicep`.
+Compilation checks Bicep syntax and published resource types. Bicep CLI 0.49.2 emits `Base`/`A0` without diagnostics. The corrected SKU still needs a what-if run against the target subscription. The existing main template reports its pre-existing AzPowerShell 14.4 recommendation in `modules/sql.bicep`.
 
 The existing application Azure Pipeline gates candidate publication and infrastructure/database/application deployment on `Build.SourceBranch == refs/heads/main`; PR runs skip them. GitHub Actions runs CodeQL only. Both existing workflows remain unchanged. All 16 application pipeline tests pass. Hosted service configuration outside the repo was not inspected.
 
