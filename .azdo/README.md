@@ -2,8 +2,6 @@
 
 The pipeline in `pipelines/azure-dev.yml` validates PRs **targeting `main`**. Its path filters include server/UI code, infrastructure, API contracts, Dapr configuration, and root build/deployment inputs.
 
-`pipelines/external-id-test.yml` is a separate manual pipeline for the isolated External ID test tenant in Europe. Deployment defaults to disabled and requires offer confirmation, separate deployment approval and a dedicated self-hosted agent with a delegated user login. See the [setup and run instructions](../docs/entra-external-id-test.md#standalone-azure-pipeline). It does not use the application's service connection or azd deployment stack.
-
 ## Main-branch workflow
 
 Three jobs can run concurrently (subject to the organization's parallel-job capacity):
