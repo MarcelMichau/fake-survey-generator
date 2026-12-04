@@ -1,6 +1,6 @@
 # External ID test tenant experiment
 
-Status: prepared for review, **not deployed**. Subscription-offer eligibility must be confirmed before any deployment. See [the official-source investigation](entra-external-id-research.md) for the supported API, permissions, billing uncertainty and directory lifecycle.
+Status: **deployed successfully**. The operator reported that the final template passed Azure what-if and created the resource on the test subscription. See [the official-source investigation](entra-external-id-research.md) for API, billing and lifecycle details.
 
 ## Deployment boundary
 
@@ -49,7 +49,7 @@ python3 .azdo/tests/test_pipeline.py
 git diff --check
 ```
 
-Compilation checks Bicep syntax and published resource types. Bicep CLI 0.49.2 emits `Base`/`A0` and the fully qualified resource name without diagnostics. The corrected resource name still needs a what-if run against the target subscription. The existing main template reports its pre-existing AzPowerShell 14.4 recommendation in `modules/sql.bicep`.
+Compilation checks Bicep syntax and published resource types. Bicep CLI 0.49.2 emits `Base`/`A0` and the fully qualified resource name without diagnostics. The operator confirmed successful preflight and creation with the corrected SKU and resource name. The existing main template reports its pre-existing AzPowerShell 14.4 recommendation in `modules/sql.bicep`.
 
 The existing application Azure Pipeline gates candidate publication and infrastructure/database/application deployment on `Build.SourceBranch == refs/heads/main`; PR runs skip them. GitHub Actions runs CodeQL only. Both existing workflows remain unchanged. All 16 application pipeline tests pass. Hosted service configuration outside the repo was not inspected.
 

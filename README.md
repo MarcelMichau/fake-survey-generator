@@ -172,8 +172,7 @@ For production, the current Azure deployment publishes the API container only. T
 serves its static files from `wwwroot`; the Worker is not currently deployed by `azure.yaml` or the Azure infrastructure.
 
 An isolated [Microsoft Entra External ID test-tenant experiment](docs/entra-external-id-test.md) is prepared separately from
-routine deployments. It remains undeployed pending subscription-offer verification and explicit deployment approval; FSG
-continues to use Auth0.
+routine deployments. The test tenant was created through a local Azure CLI deployment. FSG continues to use Auth0.
 
 In Development, the API applies Entity Framework migrations during startup. In production, Azure Pipelines generates a
 migration script and executes it against Azure SQL as a separate deployment stage.
