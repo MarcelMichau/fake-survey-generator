@@ -9,7 +9,7 @@ param tags object
 
 // This creates a separate customer directory and its Azure billing link, not an app registration.
 resource tenant 'Microsoft.AzureActiveDirectory/ciamDirectories@2023-05-17-preview' = {
-  name: name
+  name: '${name}.onmicrosoft.com'
   location: location
   tags: tags
   sku: {

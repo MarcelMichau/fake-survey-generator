@@ -10,7 +10,7 @@ The resource-group-scoped module creates a customer External ID directory throug
 
 Neither `azure.yaml` nor `infra/main.bicep` references this entry point. It is outside the normal azd deployment stack to avoid coupling directory deletion or unlinking to routine application infrastructure changes. It also defaults `deployExternalIdTestTenant` to `false`. Merely merging the files does not create the tenant. Do not add this module to routine provisioning while the experiment remains unapproved.
 
-The template generates a stable 24-character alphanumeric initial subdomain (`fsgciamtest` plus a hash of the existing resource-group ID). The resource ID includes the selected subscription. Confirm the generated name is globally available; a hash does not reserve a name. Preserve the original subscription, group and name when operating on an existing experiment. Changing them can create a different directory. The display name explicitly identifies the directory as a test.
+The template generates a stable 24-character alphanumeric tenant prefix (`fsgciamtest` plus a hash of the existing resource-group ID). The module appends `.onmicrosoft.com` to form the ARM resource name, as required by Azure preflight on the test request. Confirm the generated domain is globally available. Preserve the original subscription, group and name when operating on an existing experiment. Changing them can create a different directory. The display name explicitly identifies the directory as a test.
 
 ## Prerequisites before requesting deployment approval
 
@@ -49,7 +49,7 @@ python3 .azdo/tests/test_pipeline.py
 git diff --check
 ```
 
-Compilation checks Bicep syntax and published resource types. Bicep CLI 0.49.2 emits `Base`/`A0` without diagnostics. The corrected SKU still needs a what-if run against the target subscription. The existing main template reports its pre-existing AzPowerShell 14.4 recommendation in `modules/sql.bicep`.
+Compilation checks Bicep syntax and published resource types. Bicep CLI 0.49.2 emits `Base`/`A0` and the fully qualified resource name without diagnostics. The corrected resource name still needs a what-if run against the target subscription. The existing main template reports its pre-existing AzPowerShell 14.4 recommendation in `modules/sql.bicep`.
 
 The existing application Azure Pipeline gates candidate publication and infrastructure/database/application deployment on `Build.SourceBranch == refs/heads/main`; PR runs skip them. GitHub Actions runs CodeQL only. Both existing workflows remain unchanged. All 16 application pipeline tests pass. Hosted service configuration outside the repo was not inspected.
 
