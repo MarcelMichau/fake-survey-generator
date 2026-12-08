@@ -99,14 +99,14 @@
       },
       "Scalar.AspNetCore": {
         "type": "Direct",
-        "requested": "[3.2.0, )",
-        "resolved": "3.2.0",
-        "contentHash": "sPxc+khxOd44lDvfuuf9+sdQiyaSYQ8cz+udZIHuO45G3psadh6JMlrv+Km6/D7EeQmd6cSMKxIEA8KhrKkvyg=="
+        "requested": "[3.4.3, )",
+        "resolved": "3.4.3",
+        "contentHash": "W5RMEh/lRMaxhR3TYccxcH0yLNnKwQGF9q8ijB2DDVH/iv5vfjPSo777RUyhnHgCks6SE/li/iXX5ubezlqJ9Q=="
       },
       "Aspire.StackExchange.Redis": {
         "type": "Transitive",
-        "resolved": "17.0.0",
-        "contentHash": "0yTg4yzLtV5eddGzPoDeopSnBwhNMjMp3U5gg3XuCP9DOi+FK/rWfHH9yF3u/yvQKFHu/tHZ2CFq76VYwSqsKA==",
+        "resolved": "17.0.1",
+        "contentHash": "eTqFwd3s41oIlqExqTfy9kY3h4Dd5QC1j2gyT1tvbE6l08/YRIVH433kTHqjq9rbUN78KAP7bqMJViagCp+MGg==",
         "dependencies": {
           "AspNetCore.HealthChecks.Redis": "9.0.0",
           "Microsoft.Extensions.DependencyInjection.AutoActivation": "10.10.0",
@@ -733,9 +733,9 @@
         "type": "Project",
         "dependencies": {
           "AspNetCore.HealthChecks.OpenIdConnectServer": "[9.0.0, )",
-          "Aspire.Microsoft.Azure.StackExchangeRedis": "[17.0.0, )",
-          "Aspire.Microsoft.EntityFrameworkCore.SqlServer": "[17.0.0, )",
-          "Aspire.StackExchange.Redis.DistributedCaching": "[17.0.0, )",
+          "Aspire.Microsoft.Azure.StackExchangeRedis": "[17.0.1, )",
+          "Aspire.Microsoft.EntityFrameworkCore.SqlServer": "[17.0.1, )",
+          "Aspire.StackExchange.Redis.DistributedCaching": "[17.0.1, )",
           "Azure.Identity": "[1.21.0, )",
           "CSharpFunctionalExtensions": "[3.7.0, )",
           "Dapper": "[2.1.100, )",
@@ -765,12 +765,12 @@
       },
       "Aspire.Microsoft.Azure.StackExchangeRedis": {
         "type": "CentralTransitive",
-        "requested": "[17.0.0, )",
-        "resolved": "17.0.0",
-        "contentHash": "sXUg1uApexucx4fmiAq4F/t2E1LwLz4VmjGdNGiqk5AIPheFe75hd8oc+ifHVFFw8Yk2kDuV5vreeEI0g6K7CA==",
+        "requested": "[17.0.1, )",
+        "resolved": "17.0.1",
+        "contentHash": "DTNB4NS0cpBH7oEu1j8XW6F3egqSjmy9B5fncrUZ5MsaNBtMvZ1Eh4Xdr+SBQp8JEWeiug443dNJ+yZpt5aPGw==",
         "dependencies": {
           "AspNetCore.HealthChecks.Redis": "9.0.0",
-          "Aspire.StackExchange.Redis": "17.0.0",
+          "Aspire.StackExchange.Redis": "17.0.1",
           "Azure.Core": "1.63.0",
           "Microsoft.Azure.StackExchangeRedis": "3.3.1",
           "Microsoft.Extensions.Azure": "1.14.1",
@@ -782,9 +782,9 @@
       },
       "Aspire.Microsoft.EntityFrameworkCore.SqlServer": {
         "type": "CentralTransitive",
-        "requested": "[17.0.0, )",
-        "resolved": "17.0.0",
-        "contentHash": "TlUNQw1ObKGVVTWB8XH7wZ3qPDGfoVE73CS6XbWwruA8UoLAMv4IPTum+M2qNTL/xxrgCnPFf/NGV5zYcTnhVw==",
+        "requested": "[17.0.1, )",
+        "resolved": "17.0.1",
+        "contentHash": "/MGf/5AKJOu/UEmOdpjiKCKphbqO9OehXwS/fpem2ScZIMZyRT0KyoTAMxxNUpRsltWHfUWnK9YwO8SNi9n80Q==",
         "dependencies": {
           "Azure.Core": "1.63.0",
           "Azure.Identity": "1.21.0",
@@ -799,12 +799,12 @@
       },
       "Aspire.StackExchange.Redis.DistributedCaching": {
         "type": "CentralTransitive",
-        "requested": "[17.0.0, )",
-        "resolved": "17.0.0",
-        "contentHash": "9B6XojCXxG4Wis37DD41NwLHq5lfuSO8bEdOqI5FkXoa3uSbvG/SBbszpfkzYH/Evwv2oA1Hv397JAqqQQuSEw==",
+        "requested": "[17.0.1, )",
+        "resolved": "17.0.1",
+        "contentHash": "OtXPk5BX9r1kbVWBVfXc7z86Xuu4NuukafLU6EXyYNbppybX7JY1Cy6WJtaVU+brRDdJTP97a+makQAHGmXotg==",
         "dependencies": {
           "AspNetCore.HealthChecks.Redis": "9.0.0",
-          "Aspire.StackExchange.Redis": "17.0.0",
+          "Aspire.StackExchange.Redis": "17.0.1",
           "Microsoft.Extensions.Caching.StackExchangeRedis": "11.0.0",
           "Microsoft.Extensions.DependencyInjection.AutoActivation": "10.10.0",
           "OpenTelemetry.Extensions.Hosting": "1.18.0",
