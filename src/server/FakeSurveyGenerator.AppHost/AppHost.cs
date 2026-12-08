@@ -6,7 +6,12 @@ var builder = DistributedApplication.CreateBuilder(args);
 // Opt-in remote access over a Tailscale Service. See docs/running-on-a-tailnet.md.
 var tailnetHost = builder.Configuration["Tailnet:Host"]?.Trim() is { Length: > 0 } host ? host : null;
 
+// Azure SQL Database container (public preview): multi-arch (x64 + ARM64). Only `latest` is
+// published, so pin the multi-arch index digest for reproducible runs.
 var database = builder.AddSqlServer("sql-server")
+    .WithImageRegistry("mcr.microsoft.com")
+    .WithImage("mssql/azure-sql-db-server")
+    .WithImageSHA256("2d19877a3d2e3fa1bc189a047513649490dde56e01072c41975c8522f1ae5601")
     .WithDataVolume()
     .AddDatabase("database");
 
