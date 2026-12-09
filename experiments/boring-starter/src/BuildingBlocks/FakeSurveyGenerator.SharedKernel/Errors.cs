@@ -1,6 +1,5 @@
 namespace FakeSurveyGenerator.SharedKernel;
 
-
 public sealed record NotFoundError(string Resource, string Id);
 
 public sealed record ConflictError(string Code, string Detail);

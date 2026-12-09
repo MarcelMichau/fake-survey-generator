@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using FakeSurveyGenerator.Messaging;
 using FakeSurveyGenerator.Modules;
 using FakeSurveyGenerator.Platform;
@@ -12,6 +13,7 @@ internal static class ApiHost
 
         builder.AddServiceDefaults();
         builder.AddApiPlatform();
+        builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
         builder.Services.AddOutboxMessaging(ModuleCatalog.Messaging);
 
         foreach (var module in ModuleCatalog.All)

@@ -10,6 +10,456 @@
     }
   ],
   "paths": {
+    "/v1/surveys/registration": {
+      "post": {
+        "tags": [
+          "Surveys"
+        ],
+        "summary": "Register the signed-in user from their token's name and email claims",
+        "operationId": "RegisterSurveyUser",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated unique key (e.g. a UUID). A retry with the same key and body replays the first response.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [
+              "Surveys.Write",
+              "Surveys.Write.All"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/surveys": {
+      "post": {
+        "tags": [
+          "Surveys"
+        ],
+        "summary": "Create a survey and generate its votes",
+        "operationId": "CreateSurvey",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated unique key (e.g. a UUID). A retry with the same key and body replays the first response.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSurveyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurveyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [
+              "Surveys.Write",
+              "Surveys.Write.All"
+            ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Surveys"
+        ],
+        "summary": "List the signed-in user's surveys, newest first, with each survey's ETag",
+        "operationId": "ListSurveys",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserSurveyResponse"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [
+              "Surveys.Read",
+              "Surveys.Read.All"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/surveys/{id}": {
+      "get": {
+        "tags": [
+          "Surveys"
+        ],
+        "summary": "Get one of the signed-in user's surveys (returns its ETag)",
+        "operationId": "GetSurvey",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurveyResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [
+              "Surveys.Read",
+              "Surveys.Read.All"
+            ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Surveys"
+        ],
+        "summary": "Delete one of the signed-in user's surveys (requires If-Match)",
+        "operationId": "DeleteSurvey",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The ETag from the last read of this resource.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [
+              "Surveys.Write",
+              "Surveys.Write.All"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/surveys/analysis": {
+      "post": {
+        "tags": [
+          "Surveys"
+        ],
+        "summary": "Analyse a draft survey's wording and options for warnings",
+        "operationId": "AnalyzeSurvey",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated unique key (e.g. a UUID). A retry with the same key and body replays the first response.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyzeSurveyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurveyAnalysisModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [
+              "Surveys.Write",
+              "Surveys.Write.All"
+            ]
+          }
+        ]
+      }
+    },
     "/v1/surveys/audit": {
       "get": {
         "tags": [
@@ -36,11 +486,7 @@
             "name": "limit",
             "in": "query",
             "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
+              "type": "integer",
               "format": "int32"
             }
           },
@@ -87,6 +533,34 @@
   },
   "components": {
     "schemas": {
+      "AnalyzeSurveyRequest": {
+        "required": [
+          "surveyTopic",
+          "respondentType",
+          "surveyOptions"
+        ],
+        "type": "object",
+        "properties": {
+          "surveyTopic": {
+            "maxLength": 250,
+            "minLength": 0,
+            "type": "string"
+          },
+          "respondentType": {
+            "maxLength": 250,
+            "minLength": 0,
+            "type": "string"
+          },
+          "surveyOptions": {
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SurveyOptionRequest"
+            }
+          }
+        }
+      },
       "AuditEntryResponse": {
         "required": [
           "id",
@@ -177,6 +651,41 @@
           }
         }
       },
+      "CreateSurveyRequest": {
+        "required": [
+          "surveyTopic",
+          "numberOfRespondents",
+          "respondentType",
+          "surveyOptions"
+        ],
+        "type": "object",
+        "properties": {
+          "surveyTopic": {
+            "maxLength": 250,
+            "minLength": 0,
+            "type": "string"
+          },
+          "numberOfRespondents": {
+            "maximum": 1000000,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32"
+          },
+          "respondentType": {
+            "maxLength": 250,
+            "minLength": 0,
+            "type": "string"
+          },
+          "surveyOptions": {
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SurveyOptionRequest"
+            }
+          }
+        }
+      },
       "HttpValidationProblemDetails": {
         "type": "object",
         "properties": {
@@ -193,11 +702,9 @@
             ]
           },
           "status": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
-              "integer",
-              "string"
+              "integer"
             ],
             "format": "int32"
           },
@@ -224,7 +731,262 @@
           }
         }
       },
-      "JsonElement": {}
+      "JsonElement": {},
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SurveyAnalysisModel": {
+        "required": [
+          "responseShape",
+          "responseShapeConfidence",
+          "leadingProbability",
+          "multipleChoiceProbability",
+          "coverageProbability",
+          "warnings"
+        ],
+        "type": "object",
+        "properties": {
+          "responseShape": {
+            "type": "string"
+          },
+          "responseShapeConfidence": {
+            "type": "number",
+            "format": "double"
+          },
+          "leadingProbability": {
+            "type": "number",
+            "format": "double"
+          },
+          "multipleChoiceProbability": {
+            "type": "number",
+            "format": "double"
+          },
+          "coverageProbability": {
+            "type": "number",
+            "format": "double"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SurveyAnalysisWarningModel"
+            }
+          }
+        }
+      },
+      "SurveyAnalysisWarningModel": {
+        "required": [
+          "code",
+          "title",
+          "message",
+          "probability"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "probability": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "SurveyOptionRequest": {
+        "required": [
+          "optionText"
+        ],
+        "type": "object",
+        "properties": {
+          "optionText": {
+            "maxLength": 250,
+            "minLength": 0,
+            "type": "string"
+          },
+          "preferredNumberOfVotes": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          }
+        }
+      },
+      "SurveyOptionResponse": {
+        "required": [
+          "optionText",
+          "numberOfVotes",
+          "preferredNumberOfVotes"
+        ],
+        "type": "object",
+        "properties": {
+          "optionText": {
+            "type": "string"
+          },
+          "numberOfVotes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "preferredNumberOfVotes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "SurveyResponse": {
+        "required": [
+          "id",
+          "topic",
+          "respondentType",
+          "numberOfRespondents",
+          "isRigged",
+          "createdOn",
+          "options"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "topic": {
+            "type": "string"
+          },
+          "respondentType": {
+            "type": "string"
+          },
+          "numberOfRespondents": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isRigged": {
+            "type": "boolean"
+          },
+          "createdOn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SurveyOptionResponse"
+            }
+          }
+        }
+      },
+      "UserResponse": {
+        "required": [
+          "id",
+          "displayName",
+          "emailAddress",
+          "externalUserId",
+          "createdOn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "emailAddress": {
+            "type": "string"
+          },
+          "externalUserId": {
+            "type": "string"
+          },
+          "createdOn": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "UserSurveyResponse": {
+        "required": [
+          "id",
+          "topic",
+          "respondentType",
+          "numberOfRespondents",
+          "numberOfOptions",
+          "winningOption",
+          "winningOptionNumberOfVotes",
+          "createdOn",
+          "eTag"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "topic": {
+            "type": "string"
+          },
+          "respondentType": {
+            "type": "string"
+          },
+          "numberOfRespondents": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "numberOfOptions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "winningOption": {
+            "type": "string"
+          },
+          "winningOptionNumberOfVotes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createdOn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "eTag": {
+            "type": "string"
+          }
+        }
+      }
     },
     "securitySchemes": {
       "Bearer": {

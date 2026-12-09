@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "properties": {
+    "surveyId": {
+      "type": [
+        "string",
+        "integer"
+      ],
+      "pattern": "^-?(?:0|[1-9]\\d*)$"
+    },
+    "numberOfRespondents": {
+      "type": [
+        "string",
+        "integer"
+      ],
+      "pattern": "^-?(?:0|[1-9]\\d*)$"
+    },
+    "numberOfOptions": {
+      "type": [
+        "string",
+        "integer"
+      ],
+      "pattern": "^-?(?:0|[1-9]\\d*)$"
+    },
+    "createdOn": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "orderingKey": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "surveyId",
+    "numberOfRespondents",
+    "numberOfOptions",
+    "createdOn"
+  ]
+}

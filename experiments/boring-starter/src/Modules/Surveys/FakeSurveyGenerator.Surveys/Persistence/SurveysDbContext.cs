@@ -2,12 +2,18 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using FakeSurveyGenerator.Messaging;
 using FakeSurveyGenerator.Modularity.Persistence;
+using FakeSurveyGenerator.Surveys.Domain;
+using FakeSurveyGenerator.Surveys.Persistence.Configurations;
 
 namespace FakeSurveyGenerator.Surveys.Persistence;
 
 internal sealed class SurveysDbContext(DbContextOptions<SurveysDbContext> options) : DbContext(options)
 {
     public const string Schema = "surveys";
+
+    public DbSet<User> Users => Set<User>();
+
+    public DbSet<Survey> Surveys => Set<Survey>();
 
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
@@ -19,6 +25,8 @@ internal sealed class SurveysDbContext(DbContextOptions<SurveysDbContext> option
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
+        modelBuilder.ApplyConfiguration(new UserConfiguration());
+        modelBuilder.ApplyConfiguration(new SurveyConfiguration());
         modelBuilder.AddOutbox().AddInbox().AddAuditEntries();
         modelBuilder.MapAggregateRowVersions();
     }

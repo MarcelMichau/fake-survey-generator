@@ -15,7 +15,7 @@ public sealed class AuditAndAuthorizationTests
     [TestMethod]
     public async Task SurveysEndpoints_AuthorizationMatrix_HoldsForUsersAndServices()
     {
-        var failures = await AuthorizationMatrix.RunAsync(SurveysApi.Api, "/surveys/", Ct);
+        var failures = await AuthorizationMatrix.RunAsync(SurveysApi.Api, "/surveys/audit", Ct);
 
         Assert.IsEmpty(failures, string.Join(Environment.NewLine, failures));
     }

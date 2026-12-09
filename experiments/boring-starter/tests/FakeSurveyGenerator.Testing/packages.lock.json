@@ -919,10 +919,12 @@
       "fakesurveygenerator.surveys": {
         "type": "Project",
         "dependencies": {
+          "Azure.Identity": "[1.21.0, )",
           "FakeSurveyGenerator.Messaging": "[1.0.0, )",
           "FakeSurveyGenerator.Modularity": "[1.0.0, )",
           "FakeSurveyGenerator.SharedKernel": "[1.0.0, )",
-          "FakeSurveyGenerator.Surveys.Contracts": "[1.0.0, )"
+          "FakeSurveyGenerator.Surveys.Contracts": "[1.0.0, )",
+          "Microsoft.Extensions.Http.Resilience": "[11.0.0, )"
         }
       },
       "fakesurveygenerator.surveys.contracts": {

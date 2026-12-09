@@ -24,6 +24,13 @@ public static class TestTokens
     public static string ForUser(string objectId, params string[] scopes) =>
         Create(objectId, [new Claim("scp", string.Join(' ', scopes))]);
 
+    public static string ForUserWithProfile(string objectId, string? name, string? email, params string[] scopes) =>
+        Create(objectId, [
+            new Claim("scp", string.Join(' ', scopes)),
+            .. name is null ? [] : new[] { new Claim("name", name) },
+            .. email is null ? [] : new[] { new Claim("email", email) },
+        ]);
+
     public static string ForService(string objectId, params string[] roles) =>
         Create(objectId, [.. roles.Select(role => new Claim("roles", role))]);
 
