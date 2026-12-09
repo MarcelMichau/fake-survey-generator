@@ -35,6 +35,10 @@
   <Folder Name="/src/Modules/">
     <Project Path="src/Modules/FakeSurveyGenerator.Modules/FakeSurveyGenerator.Modules.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Surveys/">
+    <Project Path="src/Modules/Surveys/FakeSurveyGenerator.Surveys.Contracts/FakeSurveyGenerator.Surveys.Contracts.csproj" />
+    <Project Path="src/Modules/Surveys/FakeSurveyGenerator.Surveys/FakeSurveyGenerator.Surveys.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/FakeSurveyGenerator.ArchitectureTests/FakeSurveyGenerator.ArchitectureTests.csproj" />
     <Project Path="tests/FakeSurveyGenerator.BuildingBlocks.Tests/FakeSurveyGenerator.BuildingBlocks.Tests.csproj" />
@@ -42,5 +46,10 @@
     <Project Path="tests/FakeSurveyGenerator.SystemTests/FakeSurveyGenerator.SystemTests.csproj" />
     <Project Path="tests/FakeSurveyGenerator.TestAppHost/FakeSurveyGenerator.TestAppHost.csproj" />
     <Project Path="tests/FakeSurveyGenerator.Testing/FakeSurveyGenerator.Testing.csproj" />
+  </Folder>
+  <Folder Name="/tests/Modules/" />
+  <Folder Name="/tests/Modules/Surveys/">
+    <Project Path="tests/Modules/Surveys/FakeSurveyGenerator.Surveys.IntegrationTests/FakeSurveyGenerator.Surveys.IntegrationTests.csproj" />
+    <Project Path="tests/Modules/Surveys/FakeSurveyGenerator.Surveys.Tests/FakeSurveyGenerator.Surveys.Tests.csproj" />
   </Folder>
 </Solution>

@@ -7,6 +7,7 @@ public static class ModuleCatalog
 {
     public static IReadOnlyList<IModule> All { get; } =
     [
+        new FakeSurveyGenerator.Surveys.SurveysModule(),
     ];
 
     private static readonly Lazy<IntegrationEventRegistry> s_messaging = new(() => new([.. All.Select(module => module.Messaging)]));
