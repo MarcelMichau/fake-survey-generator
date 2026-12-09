@@ -1,4 +1,3 @@
-import { useAuth0 } from "@auth0/auth0-react";
 import {
 	faCalendarAlt,
 	faChartBar,
@@ -28,13 +27,11 @@ const SurveyResult = ({
 	fallbackFocus,
 	onDeleted,
 }: SurveyResultProps) => {
-	const { user } = useAuth0();
 	const deletion = useDeleteSurvey();
 	const [confirmOpen, setConfirmOpen] = useState(false);
 	const deleteTrigger = useRef<HTMLButtonElement>(null);
 	const isDeleting = deletion.isPending;
 	const error = deletion.error?.message;
-	const isOwner = !!user?.sub && user.sub === surveyDetail.ownerExternalUserId;
 	const totalVotes = surveyDetail.options.reduce(
 		(total, option) => total + option.numberOfVotes,
 		0,
@@ -42,11 +39,13 @@ const SurveyResult = ({
 
 	const confirmDelete = async () => {
 		try {
-			await deletion.mutateAsync(surveyDetail.id);
+			await deletion.mutateAsync({
+				id: surveyDetail.id,
+				eTag: surveyDetail.eTag,
+			});
 			setConfirmOpen(false);
 			onDeleted?.(surveyDetail.id);
-		} catch {
-		}
+		} catch {}
 	};
 
 	return (
@@ -54,20 +53,18 @@ const SurveyResult = ({
 			<section className="brutal-panel" aria-label="Survey Results">
 				<div className="mb-6 flex items-center justify-between gap-3">
 					<h3 className="display-title text-4xl lg:text-5xl">Survey Results</h3>
-					{isOwner && (
-						<button
-							type="button"
-							aria-label="Delete this survey"
-							onClick={(event) => {
-								deleteTrigger.current = event.currentTarget;
-								deletion.reset();
-								setConfirmOpen(true);
-							}}
-							className="brutal-icon-button shrink-0"
-						>
-							<FontAwesomeIcon icon={faTrash} />
-						</button>
-					)}
+					<button
+						type="button"
+						aria-label="Delete this survey"
+						onClick={(event) => {
+							deleteTrigger.current = event.currentTarget;
+							deletion.reset();
+							setConfirmOpen(true);
+						}}
+						className="brutal-icon-button shrink-0"
+					>
+						<FontAwesomeIcon icon={faTrash} />
+					</button>
 				</div>
 				<p className="mb-3 flex items-start gap-3 text-muted">
 					<FontAwesomeIcon icon={faUsers} className="mt-1 shrink-0" />

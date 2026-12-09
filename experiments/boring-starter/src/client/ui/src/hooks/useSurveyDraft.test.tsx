@@ -101,7 +101,7 @@ describe("Survey draft workflow", () => {
 		});
 
 		expect(transport).toHaveBeenCalledTimes(1);
-		expect(transport).toHaveBeenCalledWith("api/survey", {
+		expect(transport).toHaveBeenCalledWith("v1/surveys", {
 			method: "POST",
 			body: JSON.stringify({
 				surveyTopic: "Tabs or spaces?",
@@ -408,8 +408,8 @@ describe("Survey draft workflow", () => {
 	it("maps analysis validation errors and allows retry", async () => {
 		transport.mockResolvedValue({
 			ok: false,
-			status: 422,
-			json: async () => ({ surveyTopic: ["Topic is required"] }),
+			status: 400,
+			json: async () => ({ errors: { surveyTopic: ["Topic is required"] } }),
 		});
 		const probe = await renderDraft();
 		await act(async () => probe.draft.analyze());
@@ -420,8 +420,8 @@ describe("Survey draft workflow", () => {
 	it("retains warning acknowledgement when creation fails and maps validation outcomes", async () => {
 		transport.mockResolvedValueOnce(analysisResponse).mockResolvedValue({
 			ok: false,
-			status: 422,
-			json: async () => ({ surveyTopic: ["Topic is required"] }),
+			status: 400,
+			json: async () => ({ errors: { surveyTopic: ["Topic is required"] } }),
 		});
 		const probe = await renderDraft();
 		await act(async () => {

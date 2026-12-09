@@ -12,6 +12,7 @@ import { createContext, type ReactNode, useContext, useState } from "react";
 import { useApiClient } from "../hooks/useApiClient";
 import type { UserModel } from "../types";
 import { ApiError } from "./ApiError";
+import { idempotencyHeader, newIdempotencyKey } from "./idempotency";
 
 export const registrationKey = (userId: string | undefined) =>
 	["user-registration", userId] as const;
@@ -27,6 +28,7 @@ export function SurveySession({
 }) {
 	const client = useApiClient();
 	const cache = useQueryClient();
+	const [registrationIdempotencyKey] = useState(newIdempotencyKey);
 	const registration = useQuery({
 		queryKey: registrationKey(userId),
 		enabled: !!userId,
@@ -39,7 +41,8 @@ export function SurveySession({
 			if (!userId)
 				throw new ApiError("User registration requires authentication.", 0);
 			signal.throwIfAborted();
-			const { data, response } = await client.POST("/api/user/register", {
+			const { data, response } = await client.POST("/v1/surveys/registration", {
+				params: { header: { [idempotencyHeader]: registrationIdempotencyKey } },
 				signal,
 			});
 			signal.throwIfAborted();

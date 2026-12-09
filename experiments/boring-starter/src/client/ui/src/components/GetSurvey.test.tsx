@@ -1,4 +1,3 @@
-import * as auth0 from "@auth0/auth0-react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as hooks from "../hooks";
 import * as apiHooks from "../hooks/useApiClient";
@@ -13,16 +12,12 @@ vi.mock("../hooks/useApiClient");
 describe("GetSurvey Component", () => {
 	const mockSurveyData: SurveyModel = {
 		id: 123,
-		ownerExternalUserId: "test-user-id",
 		topic: "What's your favorite color?",
 		respondentType: "Color Enthusiasts",
 		numberOfRespondents: 100,
 		createdOn: "2026-01-20T00:00:00Z",
-		ownerId: 1,
 		isRigged: false,
-		createdBy: null,
-		modifiedBy: null,
-		modifiedOn: null,
+		eTag: '"v1"',
 		options: [
 			{
 				optionText: "Red",
@@ -358,7 +353,7 @@ describe("GetSurvey Component", () => {
 		});
 	});
 
-	describe("Delete button visibility (owner-gated)", () => {
+	describe("Delete button", () => {
 		it("should show the delete button when current user owns the survey", async () => {
 			vi.mocked(hooks.useSurveyFetch).mockReturnValue({
 				refetch: vi.fn(),
@@ -373,31 +368,6 @@ describe("GetSurvey Component", () => {
 			await expect
 				.element(screen.getByRole("button", { name: /Delete this survey/i }))
 				.toBeInTheDocument();
-		});
-
-		it("should hide the delete button when current user does not own the survey", async () => {
-			const auth = auth0.useAuth0();
-			vi.mocked(auth0.useAuth0).mockReturnValue({
-				...auth,
-				user: { sub: "different-user-id", name: "Other User" },
-			});
-			vi.mocked(hooks.useSurveyFetch).mockReturnValue({
-				refetch: vi.fn(),
-				survey: mockSurveyData,
-				loading: false,
-				error: "",
-			});
-			try {
-				const screen = await render(
-					<GetSurvey loading={false} newSurveyId={null} />,
-				);
-
-				await expect
-					.element(screen.getByRole("button", { name: /Delete this survey/i }))
-					.not.toBeInTheDocument();
-			} finally {
-				vi.mocked(auth0.useAuth0).mockReturnValue(auth);
-			}
 		});
 
 		it("should send DELETE request and clear the survey on confirm", async () => {
@@ -420,7 +390,7 @@ describe("GetSurvey Component", () => {
 
 			await expect
 				.poll(() => mockApiCall)
-				.toHaveBeenCalledWith(`api/survey/${mockSurveyData.id}`, {
+				.toHaveBeenCalledWith(`v1/surveys/${mockSurveyData.id}`, {
 					method: "DELETE",
 				});
 		});

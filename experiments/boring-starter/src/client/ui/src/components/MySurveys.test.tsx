@@ -18,6 +18,8 @@ describe("MySurveys Component", () => {
 			numberOfOptions: 3,
 			winningOption: "TypeScript",
 			winningOptionNumberOfVotes: 20,
+			createdOn: "2026-01-20T00:00:00Z",
+			eTag: '"v1"',
 		},
 		{
 			id: 2,
@@ -27,6 +29,8 @@ describe("MySurveys Component", () => {
 			numberOfOptions: 3,
 			winningOption: "Red",
 			winningOptionNumberOfVotes: 50,
+			createdOn: "2026-01-20T00:00:00Z",
+			eTag: '"v1"',
 		},
 	];
 
@@ -387,7 +391,7 @@ describe("MySurveys Component", () => {
 
 			await expect
 				.poll(() => apiCall)
-				.toHaveBeenCalledWith("api/survey/1", {
+				.toHaveBeenCalledWith("v1/surveys/1", {
 					method: "DELETE",
 				});
 			await expect

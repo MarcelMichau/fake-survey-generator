@@ -1,4 +1,4 @@
-import { useAuth0 } from "@auth0/auth0-react";
+import { useIdentity } from "../auth/identity";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import createClient from "openapi-fetch";
 import { act, StrictMode, useState } from "react";
@@ -22,23 +22,19 @@ vi.mock("../hooks/useApiClient");
 
 const survey: SurveyModel = {
 	id: 1,
-	ownerId: 1,
-	ownerExternalUserId: "test-user-id",
 	topic: "Tabs or spaces?",
 	respondentType: "Developers",
 	numberOfRespondents: 100,
 	isRigged: false,
+	eTag: '"v1"',
 	options: [],
-	createdBy: null,
 	createdOn: "2026-09-30T00:00:00Z",
-	modifiedBy: null,
-	modifiedOn: null,
 };
 
 function response(data: unknown, status = 200) {
 	return new Response(status === 204 ? null : JSON.stringify(data), {
 		status,
-		headers: { "Content-Type": "application/json" },
+		headers: { "Content-Type": "application/json", ETag: '"v1"' },
 	});
 }
 
@@ -128,7 +124,7 @@ describe("Survey query lifecycle", () => {
 				created = true;
 				return response(survey, 201);
 			}
-			if (request.url.endsWith("/user"))
+			if (request.url.endsWith("/v1/surveys"))
 				return response(created ? [survey] : []);
 			throw new Error("Creation should seed the detail cache");
 		});
@@ -146,10 +142,13 @@ describe("Survey query lifecycle", () => {
 						type="button"
 						onClick={async () => {
 							const result = await mutation.mutateAsync({
-								surveyTopic: survey.topic,
-								respondentType: "Developers",
-								numberOfRespondents: 100,
-								surveyOptions: [{ optionText: "Tabs" }],
+								command: {
+									surveyTopic: survey.topic,
+									respondentType: "Developers",
+									numberOfRespondents: 100,
+									surveyOptions: [{ optionText: "Tabs" }],
+								},
+								idempotencyKey: "create-key",
 							});
 							setId(result.id);
 						}}
@@ -175,7 +174,7 @@ describe("Survey query lifecycle", () => {
 				deleted = true;
 				return response(null, 204);
 			}
-			if (request.url.endsWith("/user"))
+			if (request.url.endsWith("/v1/surveys"))
 				return response(deleted ? [] : [survey]);
 			return response(survey);
 		});
@@ -189,7 +188,10 @@ describe("Survey query lifecycle", () => {
 				<>
 					<span>List count: {list.data?.length}</span>
 					<Detail id={1} />
-					<button type="button" onClick={() => mutation.mutate(1)}>
+					<button
+						type="button"
+						onClick={() => mutation.mutate({ id: 1, eTag: '"v1"' })}
+					>
 						Delete
 					</button>
 				</>
@@ -243,18 +245,21 @@ describe("Survey query lifecycle", () => {
 						await expect(
 							creation.mutateAsync(
 								{
-									surveyTopic: survey.topic,
-									respondentType: survey.respondentType,
-									numberOfRespondents: 100,
-									surveyOptions: [{ optionText: "Tabs" }],
+									command: {
+										surveyTopic: survey.topic,
+										respondentType: survey.respondentType,
+										numberOfRespondents: 100,
+										surveyOptions: [{ optionText: "Tabs" }],
+									},
+									idempotencyKey: "create-key",
 								},
 								{ onSuccess },
 							),
 						).resolves.toEqual(survey);
 					} else {
-						await expect(deletion.mutateAsync(1, { onSuccess })).resolves.toBe(
-							1,
-						);
+						await expect(
+							deletion.mutateAsync({ id: 1, eTag: '"v1"' }, { onSuccess }),
+						).resolves.toBe(1);
 					}
 				});
 				expect(
@@ -309,10 +314,13 @@ describe("Survey query lifecycle", () => {
 					await expect(
 						creation.mutateAsync(
 							{
-								surveyTopic: survey.topic,
-								respondentType: survey.respondentType,
-								numberOfRespondents: 100,
-								surveyOptions: [{ optionText: "Tabs" }],
+								command: {
+									surveyTopic: survey.topic,
+									respondentType: survey.respondentType,
+									numberOfRespondents: 100,
+									surveyOptions: [{ optionText: "Tabs" }],
+								},
+								idempotencyKey: "create-key",
 							},
 							{ onSuccess },
 						),
@@ -365,10 +373,10 @@ describe("Survey query lifecycle", () => {
 	});
 
 	it("starts with an empty cache after switching authenticated users", async () => {
-		const auth = useAuth0();
+		const auth = useIdentity();
 		let detailRequests = 0;
 		const fetch = vi.fn(async (request: Request) => {
-			if (request.url.endsWith("/api/user/register"))
+			if (request.url.endsWith("/v1/surveys/registration"))
 				return response({ id: 1 }, 201);
 			detailRequests += 1;
 			return response(
@@ -387,7 +395,7 @@ describe("Survey query lifecycle", () => {
 		);
 		await expect.element(screen.getByText(survey.topic)).toBeInTheDocument();
 		try {
-			vi.mocked(useAuth0).mockReturnValue({
+			vi.mocked(useIdentity).mockReturnValue({
 				...auth,
 				user: { sub: "other-user" },
 			});
@@ -405,7 +413,7 @@ describe("Survey query lifecycle", () => {
 			expect(detailRequests).toBe(2);
 			expect(fetch).toHaveBeenCalledTimes(4);
 		} finally {
-			vi.mocked(useAuth0).mockReturnValue(auth);
+			vi.mocked(useIdentity).mockReturnValue(auth);
 		}
 	});
 

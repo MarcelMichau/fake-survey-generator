@@ -234,7 +234,7 @@ describe("CreateSurvey Component", () => {
 
 			await expect
 				.poll(() => mockApiCall)
-				.toHaveBeenCalledWith("api/survey/analyze", {
+				.toHaveBeenCalledWith("v1/surveys/analysis", {
 					method: "POST",
 					body: expect.stringContaining("surveyTopic"),
 				});
@@ -330,7 +330,7 @@ describe("CreateSurvey Component", () => {
 
 			await expect
 				.poll(() => mockApiCall)
-				.toHaveBeenCalledWith("api/survey", {
+				.toHaveBeenCalledWith("v1/surveys", {
 					method: "POST",
 					body: expect.stringContaining("Test Audience"),
 				});
@@ -428,16 +428,18 @@ describe("CreateSurvey Component", () => {
 				.toBeInTheDocument();
 		});
 
-		it("should show validation errors on 422 response", async () => {
+		it("should show validation errors on 400 response", async () => {
 			const screen = await renderValidSurvey(
 				<CreateSurvey loading={false} onSurveyCreated={mockOnSurveyCreated} />,
 			);
 			mockApiCall.mockResolvedValue({
 				ok: false,
-				status: 422,
+				status: 400,
 				json: async () => ({
-					surveyTopic: ["Topic is required"],
-					numberOfRespondents: ["Must be greater than 0"],
+					errors: {
+						surveyTopic: ["Topic is required"],
+						numberOfRespondents: ["Must be greater than 0"],
+					},
 				}),
 			});
 
@@ -473,7 +475,7 @@ describe("CreateSurvey Component", () => {
 			await expect.element(question).toHaveAttribute("aria-invalid", "false");
 		});
 
-		it("should show duplicate option error on 422 domain exception response", async () => {
+		it("should show duplicate option error on 422 rule-broken response", async () => {
 			const screen = await renderValidSurvey(
 				<CreateSurvey loading={false} onSurveyCreated={mockOnSurveyCreated} />,
 			);
@@ -481,7 +483,10 @@ describe("CreateSurvey Component", () => {
 				ok: false,
 				status: 422,
 				json: async () => ({
-					"survey.domain.exception": ["Duplicate survey option."],
+					title: "Rule broken",
+					status: 422,
+					detail: "Duplicate survey option.",
+					code: "surveys.duplicate-option",
 				}),
 			});
 
@@ -629,16 +634,20 @@ describe("CreateSurvey Component", () => {
 			const screen = await renderValidSurvey(<CreateSurvey loading={false} />);
 			mockApiCall.mockResolvedValueOnce({
 				ok: false,
-				status: 422,
+				status: 400,
 				json: async () => ({
-					SurveyTopic: ["Analysis rejected this question"],
+					errors: {
+						SurveyTopic: ["Analysis rejected this question"],
+					},
 				}),
 			});
 			mockApiCall.mockResolvedValueOnce({
 				ok: false,
-				status: 422,
+				status: 400,
 				json: async () => ({
-					NumberOfRespondents: ["Creation rejected this count"],
+					errors: {
+						NumberOfRespondents: ["Creation rejected this count"],
+					},
 				}),
 			});
 			await screen.getByRole("button", { name: "Analyse Survey" }).click();
@@ -757,7 +766,7 @@ describe("CreateSurvey Component", () => {
 			});
 			await screen.getByRole("button", { name: "Analyse Survey" }).click();
 			await expect.poll(() => mockApiCall).toHaveBeenCalledTimes(1);
-			expect(mockApiCall.mock.calls[0][0]).toBe("api/survey/analyze");
+			expect(mockApiCall.mock.calls[0][0]).toBe("v1/surveys/analysis");
 			expect(JSON.parse(mockApiCall.mock.calls[0][1].body)).not.toHaveProperty(
 				"numberOfRespondents",
 			);
@@ -780,7 +789,7 @@ describe("CreateSurvey Component", () => {
 				.getByRole("button", { name: "Create Survey", exact: true })
 				.click();
 			await expect.poll(() => mockApiCall).toHaveBeenCalledTimes(1);
-			expect(mockApiCall.mock.calls[0][0]).toBe("api/survey");
+			expect(mockApiCall.mock.calls[0][0]).toBe("v1/surveys");
 			await expect
 				.element(screen.getByRole("region", { name: "Check survey details" }))
 				.not.toBeInTheDocument();
@@ -818,9 +827,11 @@ describe("CreateSurvey Component", () => {
 			await option.fill("Another option");
 			mockApiCall.mockResolvedValue({
 				ok: false,
-				status: 422,
+				status: 400,
 				json: async () => ({
-					"SurveyOptions[1].OptionText": ["Use distinct option text"],
+					errors: {
+						"SurveyOptions[1].OptionText": ["Use distinct option text"],
+					},
 				}),
 			});
 			await screen

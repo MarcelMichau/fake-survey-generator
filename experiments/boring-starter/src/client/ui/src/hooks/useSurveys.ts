@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ApiError, validationFields } from "../api/ApiError";
+import { ApiError, problemError } from "../api/ApiError";
+import { idempotencyHeader, newIdempotencyKey } from "../api/idempotency";
 import {
 	useRegisteredSurveyMutation,
 	useRegisteredSurveyQuery,
@@ -8,6 +9,7 @@ import {
 import type {
 	AnalyzeSurveyCommand,
 	CreateSurveyCommand,
+	SurveyModel,
 	UserSurveyModel,
 } from "../types";
 import { useApiClient } from "./useApiClient";
@@ -26,9 +28,7 @@ export function useUserSurveys(enabled: boolean) {
 		queryKey: surveyKeys.list(userId),
 		enabled,
 		queryFn: async ({ signal }) => {
-			const { data, response } = await client.GET("/api/survey/user", {
-				signal,
-			});
+			const { data, response } = await client.GET("/v1/surveys", { signal });
 			if (!response.ok || !data)
 				throw new ApiError("Failed to fetch surveys", response.status);
 			return data;
@@ -36,24 +36,33 @@ export function useUserSurveys(enabled: boolean) {
 	});
 }
 
+export type CreateSurveyVariables = {
+	command: CreateSurveyCommand;
+	idempotencyKey: string;
+};
+
 export function useCreateSurvey() {
 	const client = useApiClient();
 	const cache = useQueryClient();
 	const session = useSurveySession();
 	return useRegisteredSurveyMutation({
-		mutationFn: async (body: CreateSurveyCommand) => {
-			const { data, error, response } = await client.POST("/api/survey", {
-				body,
+		mutationFn: async ({
+			command,
+			idempotencyKey,
+		}: CreateSurveyVariables): Promise<SurveyModel> => {
+			const { data, error, response } = await client.POST("/v1/surveys", {
+				body: command,
+				params: { header: { [idempotencyHeader]: idempotencyKey } },
 				signal: session.signal,
 			});
 			if (response.status !== 201 || !data) {
-				throw new ApiError(
+				throw problemError(
 					"Please try again or create an issue on GitHub",
-					response.status,
-					response.status === 422 ? validationFields(error) : [],
+					response,
+					error,
 				);
 			}
-			return data;
+			return { ...data, eTag: response.headers.get("ETag") ?? "" };
 		},
 		onCacheSync: async (survey) => {
 			const key = surveyKeys.detail(session.userId, survey.id);
@@ -73,14 +82,18 @@ export function useAnalyzeSurvey() {
 	return useRegisteredSurveyMutation({
 		mutationFn: async (body: AnalyzeSurveyCommand) => {
 			const { data, error, response } = await client.POST(
-				"/api/survey/analyze",
-				{ body, signal: session.signal },
+				"/v1/surveys/analysis",
+				{
+					body,
+					params: { header: { [idempotencyHeader]: newIdempotencyKey() } },
+					signal: session.signal,
+				},
 			);
 			if (!response.ok || !data) {
-				throw new ApiError(
+				throw problemError(
 					"Survey analysis is temporarily unavailable. Please try again.",
-					response.status,
-					response.status === 422 ? validationFields(error) : [],
+					response,
+					error,
 				);
 			}
 			return data;
@@ -88,16 +101,23 @@ export function useAnalyzeSurvey() {
 	});
 }
 
+export type DeleteSurveyVariables = { id: number; eTag: string };
+
 export function useDeleteSurvey() {
 	const client = useApiClient();
 	const cache = useQueryClient();
 	const session = useSurveySession();
 	return useRegisteredSurveyMutation({
-		mutationFn: async (id: number) => {
-			const { response } = await client.DELETE("/api/survey/{id}", {
-				params: { path: { id } },
+		mutationFn: async ({ id, eTag }: DeleteSurveyVariables) => {
+			const { response } = await client.DELETE("/v1/surveys/{id}", {
+				params: { path: { id }, header: { "If-Match": eTag } },
 				signal: session.signal,
 			});
+			if (response.status === 412)
+				throw new ApiError(
+					"This survey changed since you loaded it. Refresh and try again.",
+					response.status,
+				);
 			if (!response.ok)
 				throw new ApiError("Failed to delete survey", response.status);
 			return id;

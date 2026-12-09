@@ -27,7 +27,7 @@ export function mockApiClient(
 				status === 204 ? null : JSON.stringify(await result.json?.()),
 				{
 					status,
-					headers: { "Content-Type": "application/json" },
+					headers: { "Content-Type": "application/json", ETag: '"v1"' },
 				},
 			);
 		},

@@ -1,4 +1,4 @@
-import { useAuth0 } from "@auth0/auth0-react";
+import { useIdentity } from "../auth/identity";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { SurveySession } from "./SurveySession";
@@ -44,7 +44,7 @@ function QuerySession({
 }
 
 export function ApiQueryProvider({ children }: { children: ReactNode }) {
-	const { isAuthenticated, user } = useAuth0();
+	const { isAuthenticated, user } = useIdentity();
 	return (
 		<QuerySession
 			key={isAuthenticated ? user?.sub : "anonymous"}

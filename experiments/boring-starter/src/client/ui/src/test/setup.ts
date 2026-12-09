@@ -2,8 +2,8 @@ import "vitest-browser-react";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
 
-vi.mock("@auth0/auth0-react", () => ({
-	useAuth0: vi.fn(() => ({
+vi.mock("../auth/identity", () => ({
+	useIdentity: vi.fn(() => ({
 		isAuthenticated: true,
 		isLoading: false,
 		user: { sub: "test-user-id", name: "Test User" },
@@ -11,5 +11,5 @@ vi.mock("@auth0/auth0-react", () => ({
 		loginWithRedirect: vi.fn(),
 		logout: vi.fn(),
 	})),
-	Auth0Provider: ({ children }: { children: ReactNode }) => children,
+	DevTokenIdentityProvider: ({ children }: { children: ReactNode }) => children,
 }));

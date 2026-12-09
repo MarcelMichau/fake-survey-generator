@@ -1,4 +1,4 @@
-import { useAuth0 } from "@auth0/auth0-react";
+import { useIdentity } from "./auth/identity";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -40,8 +40,8 @@ describe("App registration presentation", () => {
 	it.each([false, true])(
 		"provides one main landmark and a working skip link when authenticated=%s",
 		async (authenticated) => {
-			const previous = useAuth0();
-			vi.mocked(useAuth0).mockReturnValue({
+			const previous = useIdentity();
+			vi.mocked(useIdentity).mockReturnValue({
 				...previous,
 				isAuthenticated: authenticated,
 			});
@@ -71,7 +71,7 @@ describe("App registration presentation", () => {
 					.element(screen.getByRole("heading", { level: 1 }))
 					.toHaveFocus();
 			} finally {
-				vi.mocked(useAuth0).mockReturnValue(previous);
+				vi.mocked(useIdentity).mockReturnValue(previous);
 			}
 		},
 	);

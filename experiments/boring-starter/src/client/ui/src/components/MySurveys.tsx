@@ -39,10 +39,12 @@ const MySurveys = ({ loading }: MySurveysProps) => {
 	const confirmDelete = async () => {
 		if (!surveyToDelete) return;
 		try {
-			await deletion.mutateAsync(surveyToDelete.id);
+			await deletion.mutateAsync({
+				id: surveyToDelete.id,
+				eTag: surveyToDelete.eTag,
+			});
 			setSurveyToDelete(null);
-		} catch {
-		}
+		} catch {}
 	};
 
 	return (

@@ -5,9 +5,8 @@ export default defineConfig({
 	plugins: [react()],
 	server: {
 		host: "127.0.0.1",
-		allowedHosts: [".ts.net"],
 		proxy: {
-			"/api": {
+			"/v1": {
 				target: process.env.API_HTTPS || process.env.API_HTTP,
 				changeOrigin: true,
 			},

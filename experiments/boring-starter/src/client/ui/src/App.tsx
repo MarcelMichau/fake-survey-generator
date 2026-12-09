@@ -1,4 +1,4 @@
-import { useAuth0 } from "@auth0/auth0-react";
+import { useIdentity } from "./auth/identity";
 import type React from "react";
 import { useState } from "react";
 import Alert from "./components/Alert";
@@ -14,7 +14,7 @@ import { useUserRegistration } from "./hooks/useUserRegistration";
 
 const App = (): React.JSX.Element => {
 	const [newSurveyId, setNewSurveyId] = useState<number | null>(null);
-	const { isAuthenticated, isLoading } = useAuth0();
+	const { isAuthenticated, isLoading } = useIdentity();
 	const registration = useUserRegistration();
 	const loading = isLoading || !registration.isSuccess;
 

@@ -1,4 +1,4 @@
-import { useAuth0 } from "@auth0/auth0-react";
+import { useIdentity } from "../auth/identity";
 import createClient from "openapi-fetch";
 import { act, StrictMode, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -57,6 +57,7 @@ const command = {
 	numberOfRespondents: 100,
 	surveyOptions: [{ optionText: "Tabs" }],
 };
+const createVariables = { command, idempotencyKey: "create-key" };
 
 function useWorkflow(readsRequested = true) {
 	const registration = useUserRegistration();
@@ -118,12 +119,12 @@ describe("Authenticated Survey readiness", () => {
 		vi.clearAllMocks();
 		transport.mockReset();
 		transport.mockImplementation(async (url, options) => {
-			if (url === "api/user/register") return registered;
-			if (url === "api/survey/user")
+			if (url === "v1/surveys/registration") return registered;
+			if (url === "v1/surveys" && options?.method !== "POST")
 				return { ok: true, status: 200, json: async () => [survey] };
 			if (options?.method === "DELETE")
 				return { ok: true, status: 204, json: async () => null };
-			if (url === "api/survey/analyze")
+			if (url === "v1/surveys/analysis")
 				return { ok: true, status: 200, json: async () => ({ warnings: [] }) };
 			return options?.method === "POST"
 				? created
@@ -149,7 +150,7 @@ describe("Authenticated Survey readiness", () => {
 			</StrictMode>,
 		);
 		await expect.poll(() => transport.mock.calls.length).toBe(1);
-		expect(transport.mock.calls[0][0]).toBe("api/user/register");
+		expect(transport.mock.calls[0][0]).toBe("v1/surveys/registration");
 		await act(async () => {
 			await second.detail.refetch();
 			await second.list.refetch();
@@ -159,7 +160,7 @@ describe("Authenticated Survey readiness", () => {
 		await expect.element(screen.getByText(survey.topic)).toBeInTheDocument();
 		await expect.element(screen.getByText("List count: 1")).toBeInTheDocument();
 		expect(transport.mock.calls.map(([url]) => url).sort()).toEqual(
-			["api/survey/1", "api/survey/user", "api/user/register"].sort(),
+			["v1/surveys/1", "v1/surveys", "v1/surveys/registration"].sort(),
 		);
 	});
 
@@ -175,8 +176,8 @@ describe("Authenticated Survey readiness", () => {
 			.element(probe.screen.getByText("List count: 1"))
 			.toBeInTheDocument();
 		expect(transport.mock.calls.map(([url]) => url)).toEqual([
-			"api/user/register",
-			"api/survey/user",
+			"v1/surveys/registration",
+			"v1/surveys",
 		]);
 	});
 
@@ -186,7 +187,7 @@ describe("Authenticated Survey readiness", () => {
 			.element(probe.screen.getByText("Registered"))
 			.toBeInTheDocument();
 		expect(transport.mock.calls.map(([url]) => url)).toEqual([
-			"api/user/register",
+			"v1/surveys/registration",
 		]);
 	});
 
@@ -200,10 +201,10 @@ describe("Authenticated Survey readiness", () => {
 			await act(async () => {
 				const mutation =
 					operation === "deletion"
-						? probe.workflow.deletion.mutateAsync(1)
+						? probe.workflow.deletion.mutateAsync({ id: 1, eTag: '"v1"' })
 						: operation === "analysis"
 							? probe.workflow.analysis.mutateAsync(command)
-							: probe.workflow.creation.mutateAsync(command);
+							: probe.workflow.creation.mutateAsync(createVariables);
 				await expect(mutation).rejects.toThrow(
 					"until user registration succeeds",
 				);
@@ -216,10 +217,10 @@ describe("Authenticated Survey readiness", () => {
 			expect(transport).toHaveBeenCalledTimes(1);
 			await act(async () => {
 				if (operation === "deletion")
-					await probe.workflow.deletion.mutateAsync(1);
+					await probe.workflow.deletion.mutateAsync({ id: 1, eTag: '"v1"' });
 				else if (operation === "analysis")
 					await probe.workflow.analysis.mutateAsync(command);
-				else await probe.workflow.creation.mutateAsync(command);
+				else await probe.workflow.creation.mutateAsync(createVariables);
 			});
 			expect(transport).toHaveBeenCalledTimes(2);
 		},
@@ -262,7 +263,7 @@ describe("Authenticated Survey readiness", () => {
 			addCaller();
 			await first.detail.refetch();
 			await first.list.refetch();
-			await expect(first.creation.mutateAsync(command)).rejects.toThrow(
+			await expect(first.creation.mutateAsync(createVariables)).rejects.toThrow(
 				"until user registration succeeds",
 			);
 		});
@@ -271,7 +272,7 @@ describe("Authenticated Survey readiness", () => {
 		await expect.element(screen.getByText(survey.topic)).toBeInTheDocument();
 		await expect.element(screen.getByText("List count: 1")).toBeInTheDocument();
 		expect(
-			transport.mock.calls.filter(([url]) => url === "api/user/register"),
+			transport.mock.calls.filter(([url]) => url === "v1/surveys/registration"),
 		).toHaveLength(2);
 		expect(transport).toHaveBeenCalledTimes(4);
 	});
@@ -279,7 +280,7 @@ describe("Authenticated Survey readiness", () => {
 	it.each(["switch", "logout"] as const)(
 		"discards old pending registration and read intent on %s",
 		async (transition) => {
-			const auth = useAuth0();
+			const auth = useIdentity();
 			const old = deferred();
 			const next = deferred();
 			transport
@@ -288,7 +289,7 @@ describe("Authenticated Survey readiness", () => {
 			const probe = await mountWorkflow();
 			await expect.poll(() => transport.mock.calls.length).toBe(1);
 			try {
-				vi.mocked(useAuth0).mockReturnValue({
+				vi.mocked(useIdentity).mockReturnValue({
 					...auth,
 					isAuthenticated: transition === "switch",
 					user: transition === "switch" ? { sub: "other-user" } : undefined,
@@ -299,7 +300,10 @@ describe("Authenticated Survey readiness", () => {
 					.toBe(transition === "switch" ? 2 : 1);
 				await act(async () => old.resolve(registered));
 				expect(
-					transport.mock.calls.some(([url]) => url.startsWith("api/survey")),
+					transport.mock.calls.some(
+						([url]) =>
+							url.startsWith("v1/surveys") && url !== "v1/surveys/registration",
+					),
 				).toBe(false);
 				if (transition === "switch") {
 					await act(async () => next.resolve(registered));
@@ -317,32 +321,32 @@ describe("Authenticated Survey readiness", () => {
 					expect(transport).toHaveBeenCalledTimes(1);
 				}
 			} finally {
-				vi.mocked(useAuth0).mockReturnValue(auth);
+				vi.mocked(useIdentity).mockReturnValue(auth);
 			}
 		},
 	);
 
 	it("does not register or send Survey work without an authenticated identity", async () => {
-		const auth = useAuth0();
+		const auth = useIdentity();
 		try {
-			vi.mocked(useAuth0).mockReturnValue({ ...auth, user: undefined });
+			vi.mocked(useIdentity).mockReturnValue({ ...auth, user: undefined });
 			const probe = await mountWorkflow();
 			await act(async () => {
 				await probe.workflow.registration.refetch();
 				await probe.workflow.detail.refetch();
 				await probe.workflow.list.refetch();
 				await expect(
-					probe.workflow.creation.mutateAsync(command),
+					probe.workflow.creation.mutateAsync(createVariables),
 				).rejects.toThrow("until user registration succeeds");
 			});
 			expect(transport).not.toHaveBeenCalled();
 		} finally {
-			vi.mocked(useAuth0).mockReturnValue(auth);
+			vi.mocked(useIdentity).mockReturnValue(auth);
 		}
 	});
 
 	it("cancels pending registration transport when the session is discarded", async () => {
-		const auth = useAuth0();
+		const auth = useIdentity();
 		let requestSignal: AbortSignal | undefined;
 		const fetch = vi.fn((request: Request) => {
 			requestSignal = request.signal;
@@ -358,7 +362,7 @@ describe("Authenticated Survey readiness", () => {
 		const probe = await mountWorkflow();
 		await expect.poll(() => requestSignal).toBeDefined();
 		try {
-			vi.mocked(useAuth0).mockReturnValue({
+			vi.mocked(useIdentity).mockReturnValue({
 				...auth,
 				isAuthenticated: false,
 				user: undefined,
@@ -367,15 +371,15 @@ describe("Authenticated Survey readiness", () => {
 			await expect.poll(() => requestSignal?.aborted).toBe(true);
 			expect(fetch).toHaveBeenCalledTimes(1);
 		} finally {
-			vi.mocked(useAuth0).mockReturnValue(auth);
+			vi.mocked(useIdentity).mockReturnValue(auth);
 		}
 	});
 
 	it("cancels pending mutation transport on logout", async () => {
-		const auth = useAuth0();
+		const auth = useIdentity();
 		let mutationSignal: AbortSignal | undefined;
 		const fetch = vi.fn((request: Request) => {
-			if (request.url.endsWith("/api/user/register")) {
+			if (request.url.endsWith("/v1/surveys/registration")) {
 				return Promise.resolve(
 					new Response(JSON.stringify({ id: 1 }), {
 						status: 201,
@@ -405,7 +409,7 @@ describe("Authenticated Survey readiness", () => {
 		});
 		await expect.poll(() => mutationSignal).toBeDefined();
 		try {
-			vi.mocked(useAuth0).mockReturnValue({
+			vi.mocked(useIdentity).mockReturnValue({
 				...auth,
 				isAuthenticated: false,
 				user: undefined,
@@ -415,12 +419,12 @@ describe("Authenticated Survey readiness", () => {
 			await pending;
 			expect(fetch).toHaveBeenCalledTimes(2);
 		} finally {
-			vi.mocked(useAuth0).mockReturnValue(auth);
+			vi.mocked(useIdentity).mockReturnValue(auth);
 		}
 	});
 
 	it("discards late creation outcomes and callbacks after a User switch", async () => {
-		const auth = useAuth0();
+		const auth = useIdentity();
 		const creation = deferred();
 		transport
 			.mockImplementationOnce(async () => registered)
@@ -433,12 +437,12 @@ describe("Authenticated Survey readiness", () => {
 		let pending: Promise<unknown>;
 		await act(async () => {
 			pending = probe.workflow.creation
-				.mutateAsync(command, { onSuccess: success })
+				.mutateAsync(createVariables, { onSuccess: success })
 				.catch((error) => error);
 		});
 		await expect.poll(() => transport.mock.calls.length).toBe(2);
 		try {
-			vi.mocked(useAuth0).mockReturnValue({
+			vi.mocked(useIdentity).mockReturnValue({
 				...auth,
 				user: { sub: "other-user" },
 			});
@@ -454,7 +458,7 @@ describe("Authenticated Survey readiness", () => {
 			expect(probe.workflow.detail.survey).toBe(null);
 			expect(transport).toHaveBeenCalledTimes(3);
 		} finally {
-			vi.mocked(useAuth0).mockReturnValue(auth);
+			vi.mocked(useIdentity).mockReturnValue(auth);
 		}
 	});
 });

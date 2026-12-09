@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { ApiError, type FieldErrors } from "../api/ApiError";
+import { newIdempotencyKey } from "../api/idempotency";
 import type { CreateSurveyCommand, SurveyAnalysisWarningModel } from "../types";
 import { useAnalyzeSurvey, useCreateSurvey } from "./useSurveys";
 
@@ -34,6 +35,7 @@ type DraftState = {
 	phase: "editing" | "analyzing" | "creating";
 	isCreated: boolean;
 	nextOptionId: number;
+	createKey: string;
 };
 
 type DraftSettings = {
@@ -69,6 +71,7 @@ function initialDraft(): DraftState {
 		phase: "editing",
 		isCreated: false,
 		nextOptionId: 2,
+		createKey: newIdempotencyKey(),
 	};
 }
 
@@ -127,6 +130,7 @@ export function useSurveyDraft({
 			messages: emptyMessages(),
 			analysis: emptyAnalysis(),
 			isCreated: false,
+			createKey: newIdempotencyKey(),
 		});
 	}
 
@@ -215,7 +219,10 @@ export function useSurveyDraft({
 		});
 		let survey: Awaited<ReturnType<typeof creation.mutateAsync>>;
 		try {
-			survey = await creation.mutateAsync(buildCommand(draft.survey));
+			survey = await creation.mutateAsync({
+				command: buildCommand(draft.survey),
+				idempotencyKey: draft.createKey,
+			});
 		} catch (error) {
 			commit({
 				...current.current,
@@ -239,6 +246,7 @@ export function useSurveyDraft({
 			...(resetOnSuccess ? initialDraft() : current.current),
 			phase: "editing",
 			isCreated: !resetOnSuccess,
+			createKey: newIdempotencyKey(),
 			messages: {
 				...emptyMessages(),
 				success: `Survey created with ID: ${survey.id}. Get the survey to see the outcome.`,

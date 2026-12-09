@@ -1,16 +1,14 @@
 import type { components } from "../api/generated";
 
-export type ApiVersionModel = components["schemas"]["ApiVersionModel"];
-export type UserRegistrationStatusModel =
-	components["schemas"]["UserRegistrationStatusModel"];
-export type UserModel = components["schemas"]["UserModel"];
-export type SurveyModel = components["schemas"]["SurveyModel"];
-export type UserSurveyModel = components["schemas"]["UserSurveyModel"];
-export type SurveyOptionModel = components["schemas"]["SurveyOptionModel"];
-export type CreateSurveyCommand = components["schemas"]["CreateSurveyCommand"];
+export type UserModel = components["schemas"]["UserResponse"];
+export type SurveyResponse = components["schemas"]["SurveyResponse"];
+export type SurveyModel = SurveyResponse & { eTag: string };
+export type UserSurveyModel = components["schemas"]["UserSurveyResponse"];
+export type SurveyOptionModel = components["schemas"]["SurveyOptionResponse"];
+export type CreateSurveyCommand = components["schemas"]["CreateSurveyRequest"];
 export type AnalyzeSurveyCommand =
-	components["schemas"]["AnalyzeSurveyCommand"];
+	components["schemas"]["AnalyzeSurveyRequest"];
 export type SurveyAnalysisWarningModel =
 	components["schemas"]["SurveyAnalysisWarningModel"];
 export type SurveyAnalysisModel = components["schemas"]["SurveyAnalysisModel"];
-export type SurveyOptionDto = components["schemas"]["SurveyOptionDto"];
+export type SurveyOptionDto = components["schemas"]["SurveyOptionRequest"];

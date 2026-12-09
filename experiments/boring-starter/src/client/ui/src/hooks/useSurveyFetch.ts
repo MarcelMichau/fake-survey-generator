@@ -4,6 +4,7 @@ import {
 	useSurveySession,
 } from "../api/SurveySession";
 import { useApiClient } from "./useApiClient";
+import type { SurveyModel } from "../types";
 import { surveyKeys } from "./useSurveys";
 
 export function useSurveyFetch(surveyId: number | null) {
@@ -13,9 +14,9 @@ export function useSurveyFetch(surveyId: number | null) {
 	const query = useRegisteredSurveyQuery({
 		queryKey: surveyKeys.detail(session.userId, surveyId),
 		enabled,
-		queryFn: async ({ signal }) => {
+		queryFn: async ({ signal }): Promise<SurveyModel> => {
 			if (surveyId === null) throw new Error("A survey ID is required");
-			const { data, response } = await client.GET("/api/survey/{id}", {
+			const { data, response } = await client.GET("/v1/surveys/{id}", {
 				params: { path: { id: surveyId } },
 				signal,
 			});
@@ -27,7 +28,7 @@ export function useSurveyFetch(surveyId: number | null) {
 					response.status,
 				);
 			}
-			return data;
+			return { ...data, eTag: response.headers.get("ETag") ?? "" };
 		},
 	});
 	return {
