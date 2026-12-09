@@ -9,14 +9,14 @@ namespace FakeSurveyGenerator.Surveys.Infrastructure.SurveyAnalysis;
 
 internal static class SurveyAnalysisConfiguration
 {
-    public static readonly TimeSpan AttemptTimeout = TimeSpan.FromSeconds(55);
-    public static readonly TimeSpan TotalRequestTimeout = TimeSpan.FromSeconds(60);
-
     extension(IHostApplicationBuilder builder)
     {
         public IHostApplicationBuilder AddSurveyAnalysisConfiguration()
         {
-            builder.Services.AddOptions<SurveyAnalysisOptions>().BindConfiguration(SurveyAnalysisOptions.SectionName).ValidateOnStart();
+            builder.Services.AddOptions<SurveyAnalysisOptions>().BindConfiguration(SurveyAnalysisOptions.SectionName)
+                .Validate(options => options.Resilience.AttemptTimeout < options.Resilience.TotalRequestTimeout,
+                    "The survey analysis attempt timeout must be shorter than the total request timeout.")
+                .ValidateOnStart();
             builder.Services.AddSingleton<IValidateOptions<SurveyAnalysisOptions>, SurveyAnalysisOptionsValidator>();
 
             builder.Services.AddSingleton<ISurveyAnalysisTokenProvider>(serviceProvider =>
@@ -46,12 +46,16 @@ internal static class SurveyAnalysisConfiguration
                     client.Timeout = Timeout.InfiniteTimeSpan;
                 });
             httpClient.RemoveAllResilienceHandlers()
-                .AddStandardResilienceHandler(options =>
+                .AddStandardResilienceHandler()
+                .Configure((options, serviceProvider) =>
                 {
-                    options.AttemptTimeout.Timeout = AttemptTimeout;
-                    options.TotalRequestTimeout.Timeout = TotalRequestTimeout;
-                    options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(120);
-                    options.RateLimiter.DefaultRateLimiterOptions.PermitLimit = 8;
+                    var resilience = serviceProvider.GetRequiredService<IOptions<SurveyAnalysisOptions>>().Value.Resilience;
+                    options.AttemptTimeout.Timeout = resilience.AttemptTimeout;
+                    options.TotalRequestTimeout.Timeout = resilience.TotalRequestTimeout;
+                    options.CircuitBreaker.SamplingDuration = resilience.CircuitBreakerSamplingDuration;
+                    options.CircuitBreaker.MinimumThroughput = resilience.CircuitBreakerMinimumThroughput;
+                    options.CircuitBreaker.FailureRatio = resilience.CircuitBreakerFailureRatio;
+                    options.RateLimiter.DefaultRateLimiterOptions.PermitLimit = resilience.ConcurrencyLimit;
                     options.RateLimiter.DefaultRateLimiterOptions.QueueLimit = 0;
                     options.Retry.DisableForUnsafeHttpMethods();
                 });

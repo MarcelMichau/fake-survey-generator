@@ -15,6 +15,8 @@ public static class SurveysApi
 
     public static ApiFactory Api => s_api ?? throw new InvalidOperationException("The assembly fixture didn't start.");
 
+    public static IReadOnlyDictionary<string, string?> SqlSettings => s_sql?.Settings ?? throw new InvalidOperationException("The assembly fixture didn't start.");
+
     [AssemblyInitialize]
     public static async Task StartAsync(TestContext context)
     {
