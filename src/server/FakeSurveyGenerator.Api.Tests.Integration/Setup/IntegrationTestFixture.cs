@@ -39,7 +39,6 @@ public class IntegrationTestFixture : IAsyncInitializer, IAsyncDisposable
 
         var context = scopedServiceProvider.GetRequiredService<SurveyContext>();
 
-        // SQL Server and Redis start fresh for the session; tests create their own data.
         await context.Database.MigrateAsync();
     }
 

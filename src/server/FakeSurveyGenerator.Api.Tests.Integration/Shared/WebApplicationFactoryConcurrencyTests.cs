@@ -7,7 +7,6 @@ public sealed class WebApplicationFactoryConcurrencyTests
     [Test]
     public async Task GivenSharedFactory_WhenCreatingChildrenConcurrently_ThenAllChildrenAreTrackedAndDisposeSuccessfully()
     {
-        // Exercise the real factory bookkeeping without starting hosts or containers.
         for (var round = 0; round < 20; round++)
         {
             await using var factory = new IntegrationTestWebApplicationFactory(new AspireTestSettings("unused", "unused"));

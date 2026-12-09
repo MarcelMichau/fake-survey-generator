@@ -85,7 +85,6 @@ internal static class SurveyEndpoints
             return TypedResults.UnprocessableEntity(validationError.Errors);
         }
 
-        // Same response as the other endpoints for a caller who is not allowed to perform the action.
         if (MapErrorToStatusCode(result.Error) == StatusCodes.Status403Forbidden)
             return TypedResults.Problem($"Error Code: {result.Error.Code}. Error Message: {result.Error.Message}",
                 statusCode: StatusCodes.Status403Forbidden);

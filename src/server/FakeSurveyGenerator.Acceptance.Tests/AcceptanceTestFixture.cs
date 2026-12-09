@@ -14,7 +14,6 @@ public sealed class AcceptanceTestFixture : IAsyncInitializer, IAsyncDisposable
 
     public async Task InitializeAsync()
     {
-        // CI uses default-channel headless Chromium; retain headed support for local debugging.
         string[] browserInstallArguments = string.Equals(
             Environment.GetEnvironmentVariable("TF_BUILD"), "True", StringComparison.OrdinalIgnoreCase)
             ? ["install", "--only-shell", "chromium"]
@@ -28,14 +27,12 @@ public sealed class AcceptanceTestFixture : IAsyncInitializer, IAsyncDisposable
         var appHost = await DistributedApplicationTestingBuilder
             .CreateAsync<Projects.FakeSurveyGenerator_AppHost>();
 
-        // Keep Redis Insight automatic for local aspire run, but defer it in acceptance tests.
         appHost.Resources.OfType<RedisInsightResource>().Single()
             .Annotations.Add(new ExplicitStartupAnnotation());
 
         appHost.Services.AddLogging(logging =>
         {
             logging.SetMinimumLevel(LogLevel.Debug);
-            // Override the logging filters from the app's configuration
             logging.AddFilter(appHost.Environment.ApplicationName, LogLevel.Debug);
             logging.AddFilter("Aspire.", LogLevel.Debug);
         });

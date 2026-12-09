@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# This script builds/pushes only. All live resource changes remain behind validation and migrations.
 set -euo pipefail
 
 : "${API_VERSION:?A unique release version is required}"
@@ -19,7 +18,6 @@ if [[ "$image" != "$registry/"* || "$image" != *":$API_VERSION" ]]; then
     exit 1
 fi
 
-# Resolve once, then hand off the immutable digest rather than a mutable tag or an azd environment file.
 digest=$(az acr repository show --name "${registry%%.*}" --image "${image#"$registry/"}" --query digest --output tsv)
 if [[ ! "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]; then
     echo "The registry did not return a valid image digest." >&2

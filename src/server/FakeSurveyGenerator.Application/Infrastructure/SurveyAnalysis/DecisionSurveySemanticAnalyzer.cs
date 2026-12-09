@@ -13,9 +13,6 @@ using Polly.Timeout;
 
 namespace FakeSurveyGenerator.Application.Infrastructure.SurveyAnalysis;
 
-/// <summary>
-/// Analyses surveys with a Microsoft-Decision-1 deployment in Microsoft Foundry through its SystemOne API.
-/// </summary>
 internal sealed class DecisionSurveySemanticAnalyzer(
     HttpClient httpClient,
     ISurveyAnalysisTokenProvider tokenProvider,
@@ -23,15 +20,12 @@ internal sealed class DecisionSurveySemanticAnalyzer(
     ILogger<DecisionSurveySemanticAnalyzer> logger)
     : ISurveySemanticAnalyzer
 {
-    // Tuned against labelled surveys for Microsoft-Decision-1, whose probabilities sit near 0 or 1.
     private const double ChoiceWarningThreshold = 0.50;
     private const double LeadingWarningThreshold = 0.70;
     private const double MultipleChoiceWarningThreshold = 0.70;
     private const double DuplicateWarningThreshold = 0.75;
-    // Complete option lists can still score 0.13-0.22; genuinely incomplete ones score below 0.10.
     private const double CoverageWarningThreshold = 0.10;
     private const double FunWarningThreshold = 0.70;
-    // Plain preferences such as "coffee or tea?" can score up to ~0.65; real context vacuums score ~1.
     private const double ContextVacuumWarningThreshold = 0.80;
     private const double BikeSheddingWarningThreshold = 0.75;
 
@@ -87,7 +81,6 @@ internal sealed class DecisionSurveySemanticAnalyzer(
             var bearerToken = await _tokenProvider.GetTokenAsync(cancellationToken);
 
             using var httpRequest = new HttpRequestMessage(HttpMethod.Post, "v1/systemone");
-            // Microsoft Foundry rejects chunked request bodies, so send a buffered body with a Content-Length.
             httpRequest.Content = new ByteArrayContent(JsonSerializer.SerializeToUtf8Bytes(request, JsonOptions))
             {
                 Headers = { ContentType = new MediaTypeHeaderValue("application/json") }
@@ -267,7 +260,6 @@ internal sealed class DecisionSurveySemanticAnalyzer(
         var profanityProbability = GetNoul(answers, "profanity");
         var warnings = new List<SurveyAnalysisWarningModel>();
 
-        // "unclear" means the model could not tell the shape, not that the question needs a different one.
         if (responseShape is not ("single_choice" or "unclear") && responseShapeConfidence >= ChoiceWarningThreshold)
         {
             warnings.Add(new SurveyAnalysisWarningModel

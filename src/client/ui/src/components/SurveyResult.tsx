@@ -46,7 +46,6 @@ const SurveyResult = ({
 			setConfirmOpen(false);
 			onDeleted?.(surveyDetail.id);
 		} catch {
-			// The mutation exposes the failure and leaves the dialog open for retry.
 		}
 	};
 

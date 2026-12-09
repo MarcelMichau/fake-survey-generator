@@ -125,7 +125,6 @@ function Field({
 						/>
 						{children}
 					</div>
-					{/* Reserve the current message's space before blur, so revealing it cannot move a clicked button. */}
 					<p
 						id={`${id}-error`}
 						className="field-error"

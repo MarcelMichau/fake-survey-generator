@@ -41,7 +41,6 @@ resource foundry 'Microsoft.CognitiveServices/accounts@2026-07-01' = {
   properties: {
     customSubDomainName: name
     allowProjectManagement: true
-    // Microsoft Entra ID only: no API keys.
     disableLocalAuth: true
     publicNetworkAccess: 'Enabled'
   }
@@ -59,7 +58,6 @@ resource foundry 'Microsoft.CognitiveServices/accounts@2026-07-01' = {
   resource decisionDeployment 'deployments@2026-07-01' = {
     name: decisionDeploymentName
     sku: {
-      // While Microsoft-Decision-1 is in preview, new deployments are only available as DataZoneStandard.
       name: 'DataZoneStandard'
       capacity: decisionDeploymentCapacity
     }
@@ -71,7 +69,6 @@ resource foundry 'Microsoft.CognitiveServices/accounts@2026-07-01' = {
       }
       raiPolicyName: 'Microsoft.DefaultV2'
     }
-    // Foundry rejects concurrent changes to an account's child resources.
     dependsOn: [
       project
     ]

@@ -22,7 +22,6 @@ public sealed class PublishDomainEventsInterceptorTests
         var eventBus = Substitute.For<IEventBus>();
         eventBus.PublishAsync(Arg.Any<IDomainEvent>(), Arg.Any<CancellationToken>()).Returns(async _ =>
         {
-            // A separate context only sees the Survey once it has been committed.
             await using var observer = new SurveyContext(Options(databaseName));
             surveysVisibleWhenPublished = await observer.Surveys.CountAsync();
         });

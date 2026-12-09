@@ -42,7 +42,6 @@ const MySurveys = ({ loading }: MySurveysProps) => {
 			await deletion.mutateAsync(surveyToDelete.id);
 			setSurveyToDelete(null);
 		} catch {
-			// The mutation exposes the failure and leaves the dialog open for retry.
 		}
 	};
 

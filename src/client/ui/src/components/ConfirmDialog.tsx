@@ -43,14 +43,11 @@ const ConfirmDialog = ({
 		const dialog = dialogRef.current;
 		if (!open || !dialog) return;
 		const previous = invoker ?? document.activeElement;
-		// Pointer activation need not focus a button in every browser. Give the native
-		// dialog the actual invoker so its built-in focus return still works there.
 		if (invoker?.isConnected) invoker.focus();
 		dialog.showModal();
 		cancelRef.current?.focus();
 		return () => {
 			dialog.close();
-			// The browser restores the invoker unless a successful deletion removed it.
 			queueMicrotask(() => {
 				if (!previous?.isConnected) latest.current.fallbackFocus?.()?.focus();
 			});
@@ -87,7 +84,6 @@ const ConfirmDialog = ({
 			onClose={() => {
 				const state = latest.current;
 				if (!state.open || dialogRef.current?.open) return;
-				// Older implementations can still dismiss on repeated Escape while busy.
 				if (state.busy) {
 					dialogRef.current?.showModal();
 					panelRef.current?.focus();

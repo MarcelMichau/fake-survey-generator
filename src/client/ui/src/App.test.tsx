@@ -12,7 +12,6 @@ vi.mock("./hooks/useApiClient");
 vi.mock("./components/NavBar", () => ({ default: () => null }));
 vi.mock("./components/Footer", () => ({ default: () => null }));
 
-// Readiness presentation belongs to App; real query lifecycle is covered separately.
 vi.mock("./components/CreateSurvey", () => ({
 	default: ({ loading }: { loading: boolean }) => (
 		<button type="button" disabled={loading}>

@@ -38,8 +38,6 @@ export function SurveySession({
 		queryFn: async () => {
 			if (!userId)
 				throw new ApiError("User registration requires authentication.", 0);
-			// Session cancellation, rather than observer cancellation, preserves the
-			// shared registration attempt during StrictMode's effect replay.
 			signal.throwIfAborted();
 			const { data, response } = await client.POST("/api/user/register", {
 				signal,
@@ -57,7 +55,6 @@ export function SurveySession({
 
 	function requireReady() {
 		signal.throwIfAborted();
-		// Consult the session's current state, not a previous render's snapshot.
 		if (
 			!userId ||
 			cache.getQueryState(registrationKey(userId))?.status !== "success"
@@ -100,7 +97,6 @@ export function useSurveySession() {
 	return session;
 }
 
-/** Retains requested read intent while enforcing readiness, including manual refresh. */
 export function useRegisteredSurveyQuery<T>(
 	options: Omit<UseQueryOptions<T, Error>, "queryFn" | "enabled"> & {
 		enabled: boolean;
@@ -132,7 +128,6 @@ export function useRegisteredSurveyQuery<T>(
 	return { ...query, refetch };
 }
 
-/** Rejects early mutations and discards outcomes from a removed session. */
 export function useRegisteredSurveyMutation<T, V>(
 	options: UseMutationOptions<T, Error, V> & {
 		mutationFn: NonNullable<UseMutationOptions<T, Error, V>["mutationFn"]>;
@@ -154,8 +149,6 @@ export function useRegisteredSurveyMutation<T, V>(
 			try {
 				await onCacheSync?.(...args);
 			} catch (error) {
-				// Session changes must still discard accepted results; only cache
-				// failures in a ready session are separate from mutation failure.
 				session.requireReady();
 				console.error(
 					"Survey mutation succeeded, but cache synchronization failed.",

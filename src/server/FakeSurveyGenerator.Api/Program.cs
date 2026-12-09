@@ -15,7 +15,6 @@ builder.Services.AddProblemDetails();
 
 builder.AddOpenApiConfiguration();
 
-// The build-time generator needs endpoint registrations, but no live infrastructure.
 var generatingOpenApi = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
 if (generatingOpenApi)
 {

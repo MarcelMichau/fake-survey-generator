@@ -65,11 +65,6 @@ public static class HostApplicationBuilderConfiguration
             return builder;
         }
 
-        // There are two different extension methods to add the Infrastructure dependencies to the service collection.
-        // This is because the services for OAuthUserInfo depend on a Token Provider which, in turn, depend on an HttpContext.
-        // The AddInfrastructure method registers a SystemUserInfoService - this is intended to be used by long-running worker processes which do not have an HttpContext.
-        // The AddInfrastructureForApi method registers an OAuthUserInfoService to get the current user info from an OAuth Identity Provider using the Access Token from the HTTP request - this is intended
-        // to be used by APIs which do have an HttpContext & which have an ITokenProvider implementation registered with the service collection.
         public IHostApplicationBuilder AddInfrastructure()
         {
             builder.AddBaseInfrastructure();
@@ -88,27 +83,22 @@ public static class HostApplicationBuilderConfiguration
 
         public IHostApplicationBuilder AddApplication()
         {
-            // Command Handlers
             builder.Services
                 .AddCommandHandler<CreateSurveyCommand, Result<SurveyModel, Error>, CreateSurveyCommandHandler>()
                 .AddCommandHandler<AnalyzeSurveyCommand, Result<SurveyAnalysisModel, Error>, AnalyzeSurveyCommandHandler>()
                 .AddCommandHandler<DeleteSurveyCommand, Result<int, Error>, DeleteSurveyCommandHandler>()
                 .AddCommandHandler<RegisterUserCommand, Result<RegisterUserResult, Error>, RegisterUserCommandHandler>();
 
-            // Query Handlers
             builder.Services.AddQueryHandler<GetUserSurveysQuery, Result<List<UserSurveyModel>, Error>, GetUserSurveysQueryHandler>()
                 .AddQueryHandler<GetSurveyDetailQuery, Result<SurveyModel, Error>, GetSurveyDetailQueryHandler>()
                 .AddQueryHandler<GetUserQuery, Result<UserModel, Error>, GetUserQueryHandler>()
                 .AddQueryHandler<IsUserRegisteredQuery, Result<UserRegistrationStatusModel, Error>, IsUserRegisteredQueryHandler>();
 
-            // Domain Event Handlers
             builder.Services
                 .AddDomainEventHandler<SurveyCreatedDomainEvent, SendNotificationWhenSurveyCreatedDomainEventHandler>();
 
-            // Validators
             builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
-            // Domain Event Publisher
             builder.Services.AddScoped<IEventBus, DomainEventPublisher>();
 
             return builder;

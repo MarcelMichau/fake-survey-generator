@@ -13,8 +13,6 @@ internal static class DaprConfigurationExtensions
         {
             builder.Services.AddDaprClient();
 
-            // Only configure the Dapr secret store when a Dapr sidecar is present.
-            // The sidecar injects DAPR_HTTP_PORT into the process environment when attached.
             if (Environment.GetEnvironmentVariable(DaprHttpPortEnvVar) is not null)
                 builder.Configuration.AddDaprSecretStore("secrets", new DaprClientBuilder().Build(), TimeSpan.FromSeconds(10));
 

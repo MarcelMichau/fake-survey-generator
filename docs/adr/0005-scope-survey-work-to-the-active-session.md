@@ -1,0 +1,5 @@
+# Scope survey readiness and draft work to the active session
+
+Registration belongs to the authenticated session. Observer unmounts during React StrictMode effect replay can occur while other observers still need the shared attempt. Discard the query client and in-flight results when the session changes. Gate reads and mutations using the current session state, preserve requested read intent through registration, and treat a cache refresh failure after an accepted mutation separately from the mutation itself. Removing a survey clears active detail immediately to avoid refetching the deleted record.
+
+Draft transitions update the current value synchronously so a second action in the same render turn observes pending work. Semantic analysis validates the survey text independently of respondent count and allocated votes. Presentation tests start with a ready session and mock at the transport boundary. The readiness suite uses the real provider and reads tracked query properties during render so even fast responses schedule updates.

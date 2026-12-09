@@ -22,7 +22,6 @@ public sealed class GetUserQueryTests
     {
         _mockUserService.GetUserInfo(Arg.Any<CancellationToken>()).Returns(TestUser.Instance);
 
-        // Setup mock validator to always return successful validation
         _mockValidator.ValidateAsync(Arg.Any<GetUserQuery>(), Arg.Any<CancellationToken>())
             .Returns(new ValidationResult());
     }

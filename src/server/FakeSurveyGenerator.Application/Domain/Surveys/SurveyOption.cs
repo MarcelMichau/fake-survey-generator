@@ -8,7 +8,7 @@ public class SurveyOption
     [UsedImplicitly]
     private SurveyOption()
     {
-    } // Necessary for Entity Framework Core
+    }
 
     public SurveyOption(NonEmptyString optionText)
     {

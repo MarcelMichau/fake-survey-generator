@@ -58,8 +58,6 @@ class PipelineStructureTests(unittest.TestCase):
     def test_revision_suffix_is_bounded_and_uses_the_full_release_identity(self):
         template = (ROOT / "infra/api.bicep").read_text(encoding="utf-8")
         suffix = re.search(r"revisionSuffix: (.+)", template).group(1)
-        # Bicep uniqueString returns 13 lowercase alphanumeric characters; the
-        # alphabetic prefix gives a valid, fixed-length suffix for any release.
         self.assertEqual(suffix, "'r${uniqueString(version)}'")
         app_name = "ca-fake-survey-generator-api"
         failed_release = "6.0.248-build7128-attempt1"

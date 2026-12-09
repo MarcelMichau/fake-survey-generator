@@ -181,7 +181,6 @@ public sealed class DecisionSurveySemanticAnalyzerTests
 
         await analyzer.AnalyzeAsync(CreateCommand());
 
-        // Microsoft Foundry rejects chunked request bodies.
         await Assert.That(handler.LastContentLength).IsNotNull();
         await Assert.That(handler.LastContentType).IsEqualTo("application/json");
     }

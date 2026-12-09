@@ -17,8 +17,6 @@ internal static class OpenApiConfigurationExtensions
 
             builder.Services.AddOpenApi(options =>
             {
-                // Scalar.AspNetCore 2.17.3 supports OpenAPI 3.1, but not the OpenAPI 3.2
-                // document emitted by Microsoft.AspNetCore.OpenApi 11 by default.
                 options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1;
                 options.AddDocumentTransformer<OAuth2SecuritySchemeTransformer>();
                 options.AddOperationTransformer<AuthorizeOperationTransformer>();
@@ -38,12 +36,9 @@ internal static class OpenApiConfigurationExtensions
             {
                 options.Title = "Fake Survey Generator - OpenAPI";
 
-                // Because light attracts bugs :)
                 options.DarkMode = true;
                 options.HideDarkModeToggle = true;
 
-                // Use the Aspire external proxy address for the API instead of the internal API address for the URL used by Scalar
-                // https://github.com/scalar/scalar/discussions/4025
                 options.Servers = [];
 
                 options
@@ -138,20 +133,16 @@ internal sealed class AuthorizeOperationTransformer : IOpenApiOperationTransform
     public Task TransformAsync(OpenApiOperation operation, OpenApiOperationTransformerContext context,
         CancellationToken cancellationToken)
     {
-        // Inspect endpoint metadata (works for controllers and minimal APIs)
         var metadata = context.Description.ActionDescriptor.EndpointMetadata;
 
-        // If [AllowAnonymous] present, skip
         if (metadata.OfType<IAllowAnonymous>().Any()) return Task.CompletedTask;
 
-        // If any [Authorize] metadata is present, mark operation as secured and add 401 response
         if (!metadata.OfType<IAuthorizeData>().Any()) return Task.CompletedTask;
 
         operation.Responses ??= [];
         operation.Responses[StatusCodes.Status401Unauthorized.ToString()] =
             new OpenApiResponse { Description = nameof(HttpStatusCode.Unauthorized) };
 
-        // Reference the OAuth2 security scheme defined at document level
         const string referenceId = "OAuth2";
         var reference = new OpenApiSecuritySchemeReference(referenceId, context.Document);
 

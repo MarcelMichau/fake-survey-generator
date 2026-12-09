@@ -6,7 +6,7 @@ internal sealed class OAuthUser : IUser
 {
     public OAuthUser()
     {
-    } // Used for System.Text.Json deserialization
+    }
 
     public OAuthUser(string id, string displayName, string emailAddress) : this()
     {

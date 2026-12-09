@@ -12,7 +12,6 @@ const Announcements = createContext<
 	(message: string, source?: HTMLInputElement) => void
 >(() => {});
 
-/** One polite region for field errors that appear while focus moves elsewhere. */
 export function AnnouncementProvider({ children }: { children: ReactNode }) {
 	const [message, setMessage] = useState("");
 	const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);

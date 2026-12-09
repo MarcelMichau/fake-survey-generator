@@ -4,8 +4,6 @@ using TUnit.Playwright;
 
 namespace FakeSurveyGenerator.Acceptance.Tests;
 
-// Browser tests share one Chromium instance. A context created concurrently (with different TLS settings)
-// appears to make Chromium drop in-flight connections with ERR_NETWORK_CHANGED, so never overlap them.
 [NotInParallel("browser")]
 public class EndToEndTests : ContextTest
 {
@@ -17,14 +15,10 @@ public class EndToEndTests : ContextTest
     {
         return new BrowserNewContextOptions
         {
-            // Playwright only seems to fail with ERR_CERT_AUTHORITY_INVALID in CI environments
-            // This is here to work around that issue
             IgnoreHTTPSErrors = true
         };
     }
 
-    // If Playwright fails with a "not installed" error, run the following command from the repo root directory:
-    // pwsh .\src\server\FakeSurveyGenerator.Acceptance.Tests\bin\Debug\net11.0\playwright.ps1 install
     [Test]
     public async Task GivenRunningApp_WhenOpeningUiWithPlaywright_ThenIndexPageIsDisplayed(CancellationToken cancellationToken)
     {
@@ -43,11 +37,6 @@ public class EndToEndTests : ContextTest
         });
     }
 
-    // Safety net: if Chromium still aborts every in-flight request with net::ERR_NETWORK_CHANGED (e.g. a host
-    // network change outside the test run), the Vite shell is left without its modules.
-    // Reload only for that failure, so genuine UI regressions still fail on the first attempt.
-    // Each reload is recorded in ui-load-retries.log, which the pipeline surfaces as a build warning,
-    // because output from passing tests is not retained anywhere visible.
     private static async Task GotoUntilRenderedAsync(IPage page, string url, int maxAttempts = 3)
     {
         const string networkChanged = "ERR_NETWORK_CHANGED";

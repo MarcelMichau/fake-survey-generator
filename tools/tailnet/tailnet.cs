@@ -1,12 +1,8 @@
 #!/usr/bin/env dotnet
-// Publishes the locally running Aspire app as a Tailscale Service, reachable only on your tailnet.
-// Usage: dotnet tools/tailnet/tailnet.cs <up|down|status> [--service <name>]
-// See docs/running-on-a-tailnet.md.
 
 using System.Diagnostics;
 using System.Text.Json;
 
-// Must match the ports in src/server/FakeSurveyGenerator.AppHost/Tailnet.cs.
 (string Name, int Port)[] endpoints =
 [
     ("Aspire Dashboard", 17081),
@@ -50,7 +46,6 @@ switch (command)
         var published = new List<int>();
         foreach (var (_, port) in endpoints)
         {
-            // The local endpoints use the ASP.NET Core developer certificate, which Tailscale does not trust.
             if (!Tailscale("serve", $"--service={service}", $"--https={port}", $"https+insecure://127.0.0.1:{port}"))
             {
                 ReportPartialUp(published);
@@ -118,7 +113,6 @@ void ReportPartialUp(List<int> publishedPorts)
         return;
     }
 
-    // Tailscale keeps each mapping in the background, so the earlier ones are still active.
     Console.Error.WriteLine($"These ports were already published on {service} and are still active:");
     foreach (var port in publishedPorts)
     {
@@ -173,7 +167,6 @@ static string FindTailscale()
         return configured;
     }
 
-    // The macOS app does not put its CLI on PATH unless you install it from the app's settings.
     const string macAppCli = "/Applications/Tailscale.app/Contents/MacOS/Tailscale";
     return OperatingSystem.IsMacOS() && File.Exists(macAppCli) && !IsOnPath("tailscale") ? macAppCli : "tailscale";
 }

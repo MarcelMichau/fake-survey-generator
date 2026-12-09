@@ -19,8 +19,6 @@ internal static class SurveyAnalysisConfigurationExtensions
             var surveyAnalysisSection = builder.Configuration.GetSection(SurveyAnalysisOptions.SectionName);
             builder.Services.Configure<SurveyAnalysisOptions>(surveyAnalysisSection);
 
-            // Microsoft Foundry only accepts Microsoft Entra tokens: a managed identity when deployed,
-            // or a developer credential locally.
             builder.Services.AddSingleton<ISurveyAnalysisTokenProvider>(serviceProvider =>
             {
                 var options = serviceProvider.GetRequiredService<IOptions<SurveyAnalysisOptions>>().Value;
@@ -35,7 +33,7 @@ internal static class SurveyAnalysisConfigurationExtensions
                     serviceProvider.GetService<TimeProvider>() ?? TimeProvider.System);
             });
 
-#pragma warning disable EXTEXP0001 // Replace the default handler rather than stacking resilience pipelines.
+#pragma warning disable EXTEXP0001
             var httpClient = builder.Services
                 .AddHttpClient<ISurveySemanticAnalyzer, DecisionSurveySemanticAnalyzer>((serviceProvider, client) =>
                 {
@@ -50,7 +48,6 @@ internal static class SurveyAnalysisConfigurationExtensions
             httpClient.RemoveAllResilienceHandlers()
                 .AddStandardResilienceHandler(options =>
                 {
-                    // Analysis can take longer than a normal API call. Never repeat provider work.
                     options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(55);
                     options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(60);
                     options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(120);
@@ -65,8 +62,6 @@ internal static class SurveyAnalysisConfigurationExtensions
 
                     options.Retry.DisableForUnsafeHttpMethods();
                 });
-            // Buffer inside the resilience handler so its timeouts, circuit breaker and
-            // concurrency permits cover the body too. No native HttpClient timeout is needed.
             httpClient.AddHttpMessageHandler(() => new SurveyAnalysisResponseBufferingHandler());
 #pragma warning restore EXTEXP0001
 

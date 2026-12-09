@@ -9,7 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FakeSurveyGenerator.Application.Features.Users;
 
-// This command has no properties as all the data needed to register a user is retrieved from the request context.
 public sealed record RegisterUserCommand : ICommand<Result<RegisterUserResult, Error>>;
 
 public sealed record RegisterUserResult
@@ -53,8 +52,6 @@ public sealed class RegisterUserCommandHandler(
         }
         catch (DbUpdateException)
         {
-            // A concurrent request may have registered the same user between the lookup above and the insert
-            // (ExternalUserId is unique). Registration is idempotent, so return the winning registration.
             _surveyContext.Entry(newUser).State = EntityState.Detached;
 
             var concurrentlyRegisteredUser = await FindUser(userInfo.Id, cancellationToken);

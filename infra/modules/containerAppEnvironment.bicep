@@ -22,10 +22,6 @@ resource containerAppEnvironment 'Microsoft.App/managedEnvironments@2026-01-01' 
   location: location
   tags: tags
   properties: {
-    // Use the Azure Monitor resource-log pipeline instead of the legacy
-    // Log Analytics HTTP Data Collector API. The latter creates the classic
-    // *_CL tables, which cannot be migrated when they contain service-owned
-    // columns such as _timestamp_d.
     appLogsConfiguration: {
       destination: 'azure-monitor'
     }
@@ -42,9 +38,6 @@ resource containerAppEnvironment 'Microsoft.App/managedEnvironments@2026-01-01' 
 
 }
 
-// Route the Azure Monitor Container Apps resource logs to the workspace.
-// The resource-specific tables are ContainerAppConsoleLogs and
-// ContainerAppSystemLogs (without the legacy _CL suffix).
 resource containerAppLogs 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
   scope: containerAppEnvironment
   name: 'container-app-logs'

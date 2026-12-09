@@ -26,7 +26,6 @@ function QuerySession({
 		mounted.current = true;
 		return () => {
 			mounted.current = false;
-			// StrictMode immediately replays effects. Only clear a discarded session.
 			queueMicrotask(() => {
 				if (!mounted.current) {
 					cancellation.abort();

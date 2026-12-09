@@ -7,7 +7,6 @@ type MockResponse = {
 	json?: () => Promise<unknown>;
 };
 
-// Keep component test responses at the transport boundary; query hooks run normally.
 export function mockApiClient(
 	apiCall: (url: string, options?: RequestInit) => Promise<MockResponse>,
 ) {

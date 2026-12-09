@@ -86,7 +86,6 @@ function buildCommand(survey: DraftSurvey): CreateSurveyCommand {
 	};
 }
 
-/** Owns draft transitions and their outcomes; transport and cache policy stay in useSurveys. */
 export function useSurveyDraft({
 	loading,
 	onSurveyCreated,
@@ -95,8 +94,6 @@ export function useSurveyDraft({
 	const creation = useCreateSurvey();
 	const analysis = useAnalyzeSurvey();
 	const [state, setState] = useState(initialDraft);
-	// Actions must see preceding transitions immediately, before React renders again.
-	// This also prevents same-turn submissions and edits from bypassing pending work.
 	const current = useRef(state);
 
 	function commit(next: DraftState) {
@@ -186,7 +183,6 @@ export function useSurveyDraft({
 
 	function removeOption(id: number) {
 		edit((draft) => {
-			// The first option remains available, just as in the rendered form.
 			if (!draft.survey.options.slice(1).some((option) => option.id === id))
 				return draft;
 			return {

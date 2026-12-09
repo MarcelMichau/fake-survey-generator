@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Fresh hosted jobs must retrieve their own deployment outputs; never artifact .azure credentials.
 set -euo pipefail
 
 : "${AZURE_ENV_NAME:?AZURE_ENV_NAME is required}"

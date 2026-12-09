@@ -16,8 +16,6 @@ public static class WebApplicationFactoryExtensions
     public static WebApplicationFactory<Program> WithWebHostBuilderLocked(
         this WebApplicationFactory<Program> factory, Action<IWebHostBuilder> configuration)
     {
-        // Work around ASP.NET Core's unsynchronized child-factory list without serializing tests.
-        // https://github.com/dotnet/aspnetcore/issues/67223
         lock (FactoryLocks.GetValue(factory, _ => new Lock()))
         {
             return factory.WithWebHostBuilder(configuration);

@@ -26,7 +26,6 @@ const GetSurvey = ({ loading, newSurveyId }: GetSurveyProps) => {
 		refetch,
 	} = useSurveyFetch(triggerFetch);
 
-	// Auto-fetch when newSurveyId changes (from CreateSurvey)
 	useEffect(() => {
 		if (newSurveyId) {
 			setSurveyIdInput(String(newSurveyId));

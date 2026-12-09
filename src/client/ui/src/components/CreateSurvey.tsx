@@ -103,7 +103,6 @@ const CreateSurvey = ({
 			submitter instanceof HTMLButtonElement &&
 			submitter.value === "analyze"
 		) {
-			// Analysis omits respondent count and vote allocation: validate its text inputs only.
 			const inputs = Array.from(
 				formRef.current?.querySelectorAll<HTMLInputElement>(
 					"input[data-analysis-field]",

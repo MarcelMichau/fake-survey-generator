@@ -15,6 +15,4 @@ if [[ "$IMAGE_DIGEST" != "$registry/"* ]]; then
     exit 1
 fi
 
-# The fully qualified remote image makes azd skip both packaging and registry publication.
-# infra/api.bicepparam still supplies API_VERSION for the unique Container Apps revision suffix.
 azd deploy api --from-package "$IMAGE_DIGEST" --no-prompt

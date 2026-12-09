@@ -39,7 +39,6 @@ public sealed class IsUserRegisteredQueryHandler(
             return Errors.General.ValidationError(validationResult);
         }
 
-        // Users may only check their own registration status, not probe for other users' accounts.
         var userInfo = await _userService.GetUserInfo(cancellationToken);
         if (request.UserId != userInfo.Id)
             return Errors.General.Forbidden();

@@ -29,8 +29,6 @@ internal static class UiTestDiagnostics
         }
         catch
         {
-            // Diagnostics must never replace the original navigation/assertion failure.
-            // Await each bounded step here; an outer timeout would abandon this orchestration.
             try
             {
                 var directory = Path.Combine(TestContext.ResultsDirectory, "ui-diagnostics", Guid.NewGuid().ToString("N"));
@@ -76,7 +74,6 @@ internal static class UiTestDiagnostics
         try
         {
             await capture().WaitAsync(timeout ?? TimeSpan.FromSeconds(10));
-            // WaitAsync does not cancel capture: never attach from the potentially late task.
             onCaptured?.Invoke();
             return true;
         }

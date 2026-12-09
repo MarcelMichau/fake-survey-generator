@@ -6,9 +6,6 @@ import "../index.css";
 import { createQueryClient } from "../api/ApiQueryProvider";
 import { registrationKey, SurveySession } from "../api/SurveySession";
 
-/**
- * Render a component in Vitest Browser Mode and return its locator-based screen.
- */
 export function render(ui: ReactElement) {
 	const client = createQueryClient();
 	const cancellation = new AbortController();
@@ -23,8 +20,6 @@ export function render(ui: ReactElement) {
 			);
 			const { isAuthenticated, user } = useAuth0();
 			const userId = isAuthenticated ? user?.sub : undefined;
-			// Rendering tests start from an already-registered session; lifecycle
-			// tests use the real ApiQueryProvider to exercise registration attempts.
 			if (userId && !client.getQueryState(registrationKey(userId))) {
 				client.setQueryData(registrationKey(userId), { id: 1 });
 			}

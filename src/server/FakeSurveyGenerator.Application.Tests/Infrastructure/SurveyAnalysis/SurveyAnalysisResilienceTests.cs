@@ -174,7 +174,6 @@ public sealed class SurveyAnalysisResilienceTests
         var inFlight = analyzer.AnalyzeAsync(Command(), cancellation.Token);
         await (stallBody ? content.Started.Task : handler.Started.Task).WaitAsync(TimeSpan.FromSeconds(5));
 
-        // Typed clients must share the same permit pool, including while buffering the body.
         var otherAnalyzer = host.Services.GetRequiredService<ISurveySemanticAnalyzer>();
         var result = await otherAnalyzer.AnalyzeAsync(Command()).WaitAsync(TimeSpan.FromSeconds(5));
         await cancellation.CancelAsync();
@@ -184,7 +183,6 @@ public sealed class SurveyAnalysisResilienceTests
         await Assert.That(handler.RequestCount).IsEqualTo(1);
         if (stallBody) await Assert.That(content.IsDisposed).IsTrue();
 
-        // Cancellation must release the permit for subsequent requests.
         using var nextCancellation = new CancellationTokenSource();
         var next = otherAnalyzer.AnalyzeAsync(Command(), nextCancellation.Token);
         await Assert.That(handler.RequestCount).IsEqualTo(2);
@@ -198,7 +196,6 @@ public sealed class SurveyAnalysisResilienceTests
         builder.Logging.ClearProviders();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["SurveyAnalysis:Endpoint"] = "https://foundry.test/" });
         if (settings is not null) builder.Configuration.AddInMemoryCollection(settings);
-        // Exercise removal of the inherited default, as configured by ServiceDefaults.
         builder.Services.ConfigureHttpClientDefaults(http => http.AddStandardResilienceHandler());
         builder.AddSurveyAnalysisConfiguration();
         builder.Services.AddSingleton<ISurveyAnalysisTokenProvider, StaticTokenProvider>();

@@ -26,7 +26,6 @@ public sealed class GetSurveyDetailQueryTests
     {
         _mockUserService.GetUserInfo(Arg.Any<CancellationToken>()).Returns(TestUser.Instance);
 
-        // Setup mock validator to always return successful validation
         _mockValidator.ValidateAsync(Arg.Any<GetSurveyDetailQuery>(), Arg.Any<CancellationToken>())
             .Returns(new ValidationResult());
     }
@@ -213,7 +212,6 @@ public sealed class GetSurveyDetailQueryTests
 
         var result = await handler.Handle(new GetSurveyDetailQuery(id), CancellationToken.None);
 
-        // If the miss had been cached, the factory below would not run and the cached null would be returned.
         var cached = await cache.GetOrCreateAsync<string?>($"survey:{id}",
             _ => ValueTask.FromResult<string?>("created later"));
 

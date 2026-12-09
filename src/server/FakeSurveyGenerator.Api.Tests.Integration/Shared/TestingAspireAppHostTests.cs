@@ -15,7 +15,6 @@ public sealed class TestingAspireAppHostTests
         await using var builder = await DistributedApplicationTestingBuilder.CreateAsync<AppHostProject>();
         var sqlServer = builder.Resources.Single(resource => resource.Name == "sql-server");
 
-        // Local development keeps persistent data; integration tests must not reuse it.
         await Assert.That(sqlServer.Annotations.OfType<ContainerMountAnnotation>()
             .Any(annotation => annotation.Type == ContainerMountType.Volume)).IsTrue();
 
@@ -28,7 +27,6 @@ public sealed class TestingAspireAppHostTests
     [Test]
     public async Task GivenIntegrationTestHost_WhenConfiguringResources_ThenAppResourcesAreDeferredAndInfrastructureRemainsAutomatic()
     {
-        // Inspect the real AppHost model without starting processes or containers.
         await using var builder = await DistributedApplicationTestingBuilder.CreateAsync<AppHostProject>();
         var installer = builder.Resources.OfType<JavaScriptInstallerResource>().Single();
         var deferredResources = new[] { "api", "worker", "ui" }

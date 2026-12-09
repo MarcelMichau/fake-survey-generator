@@ -29,8 +29,6 @@ public sealed class GetSurveyDetailQueryHandler(
     IValidator<GetSurveyDetailQuery> validator)
     : IQueryHandler<GetSurveyDetailQuery, Result<SurveyModel, Error>>
 {
-    // The shared (Redis) copy is removed when a Survey is deleted, but other instances may keep their in-memory copy
-    // until it expires, so keep the in-memory lifetime short.
     private static readonly HybridCacheEntryOptions CacheEntryOptions = new()
     {
         Expiration = TimeSpan.FromMinutes(5),
@@ -70,14 +68,10 @@ public sealed class GetSurveyDetailQueryHandler(
 
         if (survey is null)
         {
-            // HybridCache stores null results too. Do not keep a "not found" around, otherwise a Survey which is
-            // created later would keep returning NotFound until the entry expires.
             await _cache.RemoveAsync(key, cancellationToken);
             return Errors.General.NotFound(nameof(Survey), request.Id);
         }
 
-        // Users may only read their own Surveys. Checked after the cache lookup as the cached model is not user-specific.
-        // Someone else's Survey is reported exactly like a missing one, so that ids cannot be probed for existence.
         var userInfo = await _userService.GetUserInfo(cancellationToken);
         if (survey.OwnerExternalUserId != userInfo.Id)
             return Errors.General.NotFound(nameof(Survey), request.Id);

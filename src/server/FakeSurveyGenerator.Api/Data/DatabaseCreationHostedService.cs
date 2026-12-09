@@ -21,7 +21,7 @@ internal sealed class DatabaseCreationHostedService(
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         if (!_hostEnvironment
-                .IsDevelopment()) // Only migrate database on startup when running in Development environment
+                .IsDevelopment())
         {
             _logger.LogInformation(
                 "Skipping database creation/migration as application is not running in Development environment");
@@ -33,7 +33,7 @@ internal sealed class DatabaseCreationHostedService(
         await using var context = scope.ServiceProvider.GetRequiredService<SurveyContext>();
 
         if (context.Database
-            .IsSqlServer()) // Do not migrate database when running integration tests with in-memory database
+            .IsSqlServer())
         {
             _logger.LogInformation("Creating/Migrating Database...");
 

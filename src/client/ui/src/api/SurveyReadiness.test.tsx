@@ -239,7 +239,6 @@ describe("Authenticated Survey readiness", () => {
 		}
 		function Probe() {
 			first = useWorkflow();
-			// Read the tracked Query property during render, before a fast response can settle.
 			const registrationFailed = first.registration.isError;
 			const [extra, setExtra] = useState(false);
 			addCaller = () => setExtra(true);

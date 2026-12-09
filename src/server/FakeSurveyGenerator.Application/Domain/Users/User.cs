@@ -12,7 +12,7 @@ public sealed class User : AuditableEntity, IAggregateRoot
     [UsedImplicitly]
     private User()
     {
-    } // Necessary for Entity Framework Core
+    }
 
     public User(NonEmptyString displayName, NonEmptyString emailAddress, NonEmptyString externalUserId)
     {

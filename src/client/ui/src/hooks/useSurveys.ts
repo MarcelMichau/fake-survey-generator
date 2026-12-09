@@ -110,7 +110,6 @@ export function useDeleteSurvey() {
 				cache.cancelQueries({ queryKey: surveyKeys.list(session.userId) }),
 			]);
 			session.requireReady();
-			// An active detail view must clear immediately, without refetching the deleted record.
 			cache.setQueryData(surveyKeys.detail(session.userId, id), null);
 			cache.setQueryData<UserSurveyModel[]>(
 				surveyKeys.list(session.userId),

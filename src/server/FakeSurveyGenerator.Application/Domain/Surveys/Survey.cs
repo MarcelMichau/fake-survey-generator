@@ -18,7 +18,7 @@ public sealed class Survey : AuditableEntity, IAggregateRoot
     private Survey()
     {
         _readOnlyOptions = _options.AsReadOnly();
-    } // Necessary for Entity Framework Core
+    }
 
     public Survey(User owner, NonEmptyString topic, int numberOfRespondents, NonEmptyString respondentType) : this()
     {
@@ -131,8 +131,6 @@ public sealed class Survey : AuditableEntity, IAggregateRoot
 
     public override string ToString()
     {
-        // Serializing the aggregate itself would walk Owner -> OwnedSurveys -> Survey... and never terminate,
-        // so only serialize the Survey's own state.
         return JsonSerializer.Serialize(new
         {
             Id,

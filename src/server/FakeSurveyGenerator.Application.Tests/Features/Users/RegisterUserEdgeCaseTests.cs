@@ -75,10 +75,6 @@ public sealed class RegisterUserEdgeCaseTests
         return userService;
     }
 
-    /// <summary>
-    /// Simulates another request winning the race: the same user is committed through a second context just before
-    /// this save, which then fails like a unique index violation on ExternalUserId would.
-    /// </summary>
     private sealed class RegisterBeforeSaveInterceptor(string databaseName) : SaveChangesInterceptor
     {
         public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,

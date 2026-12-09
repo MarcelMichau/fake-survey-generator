@@ -53,9 +53,6 @@ internal sealed class OAuthUserInfoService(
             if (string.IsNullOrWhiteSpace(id))
                 throw new InvalidOperationException("Identity Provider did not return a 'sub' claim for the user");
 
-            // Not every identity provider (or account) supplies every profile claim. Missing values are surfaced as
-            // empty strings so that callers which need them (user registration) can reject them explicitly, rather
-            // than every call failing with an opaque error.
             var email = GetClaim(userInfo, "email");
             var name = FirstNonBlank(GetClaim(userInfo, "name"), GetClaim(userInfo, "preferred_username"), email);
 
