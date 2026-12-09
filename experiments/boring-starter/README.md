@@ -1,0 +1,179 @@
+# FakeSurveyGenerator
+
+A modular-monolith API and Worker on .NET 11, run locally with Aspire and deployed to Azure Container Apps.
+
+## Prerequisites
+
+- .NET 11 SDK (the version in `global.json`)
+- Docker, or another OCI runtime, for the Azure SQL Database container and the Service Bus emulator (x64 or ARM64)
+- For Azure: the Azure CLI (`az login`)
+
+The repository pins its .NET tools in `.config/dotnet-tools.json`. Restore them once per clone:
+
+```
+dotnet tool restore
+```
+
+`dotnet aspire` and `dotnet ef` then run the pinned versions. A workstation-wide Aspire CLI works too, as `aspire`. If
+the first restore on a machine reports that a command "is not contained in the package", run it again
+([dotnet/sdk#53783](https://github.com/dotnet/sdk/issues/53783)).
+
+## Run locally
+
+```
+dotnet aspire run
+```
+
+The AppHost starts the Azure SQL Database container and the Service Bus emulator, applies the migrations (`migrations`), then starts
+the API and the Worker. The Aspire dashboard shows logs, traces and metrics. Scalar is at `/scalar/` on the API.
+
+The jobs are resources you start from the dashboard: `housekeeping`, `audit-retention`, `audit-erase`, `dlq-replay`,
+`smoke-test` and each module's jobs. In Azure each is a Container Apps Job, on a schedule or started by hand
+(`docs/runbooks.md`).
+
+Every API endpoint needs a token. Locally the API trusts development tokens from `scripts/dev-token.cs`: scopes for a
+user caller, app roles (a permission plus `.All`) for a service caller, as Entra issues them:
+
+```
+dotnet scripts/dev-token.cs -- --scope Orders.Read --scope Orders.Write
+dotnet scripts/dev-token.cs -- --role Orders.Read.All --name billing-service
+```
+
+The token is printed on its own line; send it as `Authorization: Bearer <token>`.
+
+## Tests
+
+```
+dotnet test
+```
+
+Unit, architecture and contract tests need nothing else. Integration and system tests start containers through Aspire,
+so they need Docker.
+
+The contract tests compare the API's OpenAPI document with `openapi/v1.json`, and each integration event's JSON Schema
+with `contracts/<subject>.schema.json`. When an API or event change is intended, update the snapshots and commit them
+with the change, so review sees it:
+
+```
+UPDATE_SNAPSHOTS=1 dotnet test --project tests/FakeSurveyGenerator.ContractTests
+```
+
+A breaking change to a published event (a removed or retyped property, a newly required one) fails even then: publish
+a new version of the event instead (`OrderPlacedV2`).
+
+## Code quality
+
+With the .NET 10 runtime installed alongside the .NET 11 SDK, run ReSharper InspectCode from the solution directory. Open `artifacts/inspectcode.html` to review the findings by file and inspection.
+
+```sh
+dotnet tool restore
+dotnet restore FakeSurveyGenerator.slnx
+dotnet jb inspectcode FakeSurveyGenerator.slnx --no-build --format=Html --output=artifacts/inspectcode.html
+```
+
+## Add a module
+
+The repository carries its own module template, `boring-module`, with this solution's names already in it. Install it
+once per machine, then run it from the repository root:
+
+```
+dotnet new install ./templates/module
+dotnet new boring-module -n Billing --allow-scripts yes
+```
+
+It creates `src/Modules/Billing/` (the module and its `.Contracts` project) and `tests/Modules/Billing/` (unit and
+integration tests). The module starts with:
+
+- the `billing` schema with outbox, inbox and audit tables, and its initial migration;
+- the topic `billing`, with no subscriptions yet;
+- the permissions `Billing.Read`, `Billing.Write` and `Billing.Audit.Read`;
+- `GET /v1/billing/audit`;
+- an options class with its validator.
+
+`--with-example` adds one feature end to end: an aggregate, create and get endpoints, their migration and tests.
+
+The template then:
+
+1. adds the four projects to the solution;
+2. references the module from the module catalog, `src/Modules/FakeSurveyGenerator.Modules`;
+3. restores;
+4. prints the line to add to `ModuleCatalog.All` in `src/Modules/FakeSurveyGenerator.Modules/ModuleCatalog.cs`.
+
+The catalog is the one list of modules: the API, the Worker, the MigrationService and the AppHost loop over it. The
+architecture tests fail, naming the missing line, until the module is listed. Then accept the new
+OpenAPI document as above, and commit the new projects with the hosts' and tests' updated `packages.lock.json` files:
+CI restores in locked mode.
+
+`--allow-scripts yes` lets it run `dotnet sln add`. Without it, `dotnet new` asks first, and `--allow-scripts no` prints
+the command instead. Run it from the repository root: it adds the project references by searching upwards from there.
+
+## Settings
+
+Where a setting lives is decided by who owns it (`docs/runbooks.md` lists the ones people change in Azure):
+
+- **Host settings** (one host reads them): that host's `appsettings.json` and `appsettings.{Environment}.json`.
+- **Shared settings** (more than one host reads them): the AppHost's `appsettings.json`, under `SharedSettings`, with
+  an overlay per environment under `SharedSettings:Environments:<Development|Testing|Dev|Prod>`. The AppHost sets them
+  as environment variables on every app and job, so they roll back with each revision; the tests load the same file.
+- **Feature flags and runtime settings** (people change them without a deploy): App Configuration in Azure, the
+  `feature_management` and `Runtime` sections of `appsettings.Development.json` locally.
+- **Secrets**: Key Vault. Never in files, environment variables or App Configuration values.
+
+The apps run as `Development` locally, `Testing` in tests, and `Dev` and `Prod` in Azure.
+
+## Caching
+
+Handlers that cache use `HybridCache`, which runs in memory in each replica. When a module needs a cache shared across
+replicas, add a Redis L2. Handlers don't change, because HybridCache uses any registered `IDistributedCache`:
+
+1. AppHost: `builder.AddAzureManagedRedis("cache").RunAsContainer()`, a private endpoint for it
+   (`network.PrivateEndpoints.AddPrivateEndpoint(cache)`), an inbound rule for port 10000 on the private-endpoint
+   subnet, and `.WithReference(cache)` on the API and the Worker.
+2. `FakeSurveyGenerator.Platform`'s `AddApplicationCache`: `builder.AddRedisClientBuilder("cache").WithAzureAuthentication().WithDistributedCache()`
+   (packages `Aspire.Microsoft.Azure.StackExchangeRedis` and `Aspire.StackExchange.Redis.DistributedCaching`).
+3. Record it as a design decision: it's a paid resource in both environments.
+
+## Azure
+
+Each environment (`dev`, `prod`) lives in its own resource group, `rg-<app>-<env>`, where `<app>` is the solution name in lower case with dots as dashes. Set one up once with
+`scripts/bootstrap.cs`, signed in as someone who can create resource groups and assign roles in the subscription. An
+Entra admin must also grant the deploy identity Microsoft Graph `Application.ReadWrite.OwnedBy`; the script does it when
+you can, and otherwise prints the command for an admin.
+
+```
+dotnet scripts/bootstrap.cs -- --environment dev --subscription <id> --location <region> --what-if
+dotnet scripts/bootstrap.cs -- --environment dev --subscription <id> --location <region> --oidc-subject <subject>
+```
+
+The script creates the resource group, a deploy identity with a federated credential for your CI system's OIDC token,
+and its role assignments. Role Based Access Control Administrator is limited to the roles the AppHost grants, which the
+script reads from `aspire publish`. Rerun it when the AppHost starts granting a new role. It is safe to rerun at any
+time.
+
+It also registers the resource providers the AppHost's resources need on the subscription; the deploy identity can't.
+
+Deploys run `aspire deploy --environment <env> --non-interactive` as the deploy identity. They build the images, apply
+the infrastructure, run the migration job, then roll out the API and
+the Worker. After each deploy, and every 5 minutes, the `smoke-test` Container Apps Job checks the API from inside the
+environment: `/health/ready` answers 200 and a protected endpoint answers 401 without a token. Locally, start
+`smoke-test` from the Aspire dashboard.
+
+Each environment gets alerts, an action group and a "FakeSurveyGenerator overview" dashboard (Azure Monitor > Dashboards with
+Grafana). Every alert links to its section in `docs/runbooks.md`. Optional settings, as GitHub Environment variables
+(or environment variables for a local `aspire deploy`):
+
+- `Parameters__alert_emails`: comma-separated addresses the alerts go to.
+- `Parameters__alert_webhook` (prod): a webhook for an incident tool.
+- `Parameters__sql_vcores`, `Parameters__api_max_replicas`, `Parameters__worker_max_replicas`,
+  `Parameters__log_retention_days`, `Parameters__ingestion_alert_mb`, `Parameters__messages_per_replica`.
+
+`docs/data-handling.md` lists where personal data goes and how long it stays.
+
+To remove an environment, including the Entra app registrations that deleting the resource group leaves behind:
+
+```
+dotnet scripts/teardown.cs -- --environment dev --subscription <id> --what-if
+dotnet scripts/teardown.cs -- --environment dev --subscription <id>
+```
+
+Every script takes `--what-if`, which prints the plan and changes nothing, and `--help`.

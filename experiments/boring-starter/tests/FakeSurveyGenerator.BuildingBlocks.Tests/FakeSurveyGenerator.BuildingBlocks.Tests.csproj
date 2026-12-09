@@ -1,0 +1,11 @@
+<Project Sdk="MSTest.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
+    <PackageReference Include="Microsoft.Extensions.Telemetry.Abstractions" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BuildingBlocks\FakeSurveyGenerator.Modularity\FakeSurveyGenerator.Modularity.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\FakeSurveyGenerator.Platform\FakeSurveyGenerator.Platform.csproj" />
+    <ProjectReference Include="..\..\src\Hosts\FakeSurveyGenerator.ServiceDefaults\FakeSurveyGenerator.ServiceDefaults.csproj" />
+  </ItemGroup>
+</Project>

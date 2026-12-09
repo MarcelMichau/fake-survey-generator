@@ -1,0 +1,97 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "FakeSurveyGenerator",
+  "classifications": [ "Modular Monolith", "Module" ],
+  "identity": "FakeSurveyGenerator.Templates.Module",
+  "name": "Boring module (FakeSurveyGenerator)",
+  "description": "Adds a module to this repository: the module and its Contracts project, their unit and integration tests, the schema with outbox, inbox and audit tables, and the audit endpoint. Run it from the repository root.",
+  "shortName": "boring-module",
+  "tags": { "language": "C#", "type": "item" },
+  "sourceName": "ModuleName",
+  "preferNameDirectory": false,
+  "symbols": {
+    "withExample": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Add one example feature end to end: an aggregate, create and get endpoints, its migration, and unit and integration tests."
+    }
+  },
+  "sources": [
+    {
+      "modifiers": [
+        {
+          "condition": "(!withExample)",
+          "exclude": [
+            "src/Modules/ModuleName/FakeSurveyGenerator.ModuleName/Domain/**",
+            "src/Modules/ModuleName/FakeSurveyGenerator.ModuleName/Features/CreateModuleNameItem/**",
+            "src/Modules/ModuleName/FakeSurveyGenerator.ModuleName/Features/GetModuleNameItem/**",
+            "src/Modules/ModuleName/FakeSurveyGenerator.ModuleName/Features/ModuleNameItemResponse.cs",
+            "src/Modules/ModuleName/FakeSurveyGenerator.ModuleName/Persistence/Configurations/**",
+            "src/Modules/ModuleName/FakeSurveyGenerator.ModuleName/Persistence/Migrations/*_AddModuleNameItems*.cs",
+            "tests/Modules/ModuleName/FakeSurveyGenerator.ModuleName.Tests/ModuleNameItemTests.cs",
+            "tests/Modules/ModuleName/FakeSurveyGenerator.ModuleName.IntegrationTests/ItemRequests.cs",
+            "tests/Modules/ModuleName/FakeSurveyGenerator.ModuleName.IntegrationTests/ItemTests.cs"
+          ]
+        }
+      ]
+    }
+  ],
+  "primaryOutputs": [
+    { "path": "src/Modules/ModuleName/FakeSurveyGenerator.ModuleName/FakeSurveyGenerator.ModuleName.csproj" },
+    { "path": "src/Modules/ModuleName/FakeSurveyGenerator.ModuleName.Contracts/FakeSurveyGenerator.ModuleName.Contracts.csproj" },
+    { "path": "tests/Modules/ModuleName/FakeSurveyGenerator.ModuleName.Tests/FakeSurveyGenerator.ModuleName.Tests.csproj" },
+    { "path": "tests/Modules/ModuleName/FakeSurveyGenerator.ModuleName.IntegrationTests/FakeSurveyGenerator.ModuleName.IntegrationTests.csproj" }
+  ],
+  "postActions": [
+    {
+      "id": "add-to-solution",
+      "description": "Add the module's four projects to FakeSurveyGenerator.slnx (with --include-references false: the default fails when a referenced building block is already in a solution folder, dotnet/sdk#53825).",
+      "manualInstructions": [ { "text": "Run 'dotnet sln FakeSurveyGenerator.slnx add --include-references false src/Modules/ModuleName/FakeSurveyGenerator.ModuleName/FakeSurveyGenerator.ModuleName.csproj src/Modules/ModuleName/FakeSurveyGenerator.ModuleName.Contracts/FakeSurveyGenerator.ModuleName.Contracts.csproj tests/Modules/ModuleName/FakeSurveyGenerator.ModuleName.Tests/FakeSurveyGenerator.ModuleName.Tests.csproj tests/Modules/ModuleName/FakeSurveyGenerator.ModuleName.IntegrationTests/FakeSurveyGenerator.ModuleName.IntegrationTests.csproj'" } ],
+      "actionId": "3A7C4B45-1F5D-4A30-959A-51B88E82B5D2",
+      "args": {
+        "executable": "dotnet",
+        "args": "sln FakeSurveyGenerator.slnx add --include-references false src/Modules/ModuleName/FakeSurveyGenerator.ModuleName/FakeSurveyGenerator.ModuleName.csproj src/Modules/ModuleName/FakeSurveyGenerator.ModuleName.Contracts/FakeSurveyGenerator.ModuleName.Contracts.csproj tests/Modules/ModuleName/FakeSurveyGenerator.ModuleName.Tests/FakeSurveyGenerator.ModuleName.Tests.csproj tests/Modules/ModuleName/FakeSurveyGenerator.ModuleName.IntegrationTests/FakeSurveyGenerator.ModuleName.IntegrationTests.csproj",
+        "redirectStandardOutput": false,
+        "redirectStandardError": false
+      },
+      "applyFileRenamesToArgs": [ "args" ],
+      "applyFileRenamesToManualInstructions": true,
+      "continueOnError": true
+    },
+    {
+      "id": "reference-from-catalog",
+      "description": "Reference the module from the module catalog, the only project that references modules.",
+      "manualInstructions": [ { "text": "Run 'dotnet reference add src/Modules/ModuleName/FakeSurveyGenerator.ModuleName/FakeSurveyGenerator.ModuleName.csproj --project src/Modules/FakeSurveyGenerator.Modules/FakeSurveyGenerator.Modules.csproj'" } ],
+      "actionId": "B17581D1-C5C9-4489-8F0A-004BE667B814",
+      "args": {
+        "targetFiles": [ "src/Modules/FakeSurveyGenerator.Modules/FakeSurveyGenerator.Modules.csproj" ],
+        "referenceType": "project",
+        "reference": "src/Modules/ModuleName/FakeSurveyGenerator.ModuleName/FakeSurveyGenerator.ModuleName.csproj"
+      },
+      "applyFileRenamesToArgs": [ "reference" ],
+      "applyFileRenamesToManualInstructions": true,
+      "continueOnError": true
+    },
+    {
+      "id": "restore",
+      "description": "Restore the solution (and write the new projects' lock files).",
+      "manualInstructions": [ { "text": "Run 'dotnet restore FakeSurveyGenerator.slnx'" } ],
+      "actionId": "210D431B-A78B-4D2F-B762-4ED3E3EA9025",
+      "args": { "files": [ "FakeSurveyGenerator.slnx" ] },
+      "continueOnError": true
+    },
+    {
+      "id": "register",
+      "description": "List the module in the module catalog. The architecture tests fail until it is.",
+      "manualInstructions": [
+        {
+          "text": "List ModuleName in the module catalog (the architecture tests fail until you do). In src/Modules/FakeSurveyGenerator.Modules/ModuleCatalog.cs, add to ModuleCatalog.All:\n        new FakeSurveyGenerator.ModuleName.ModuleNameModule(),\nThen accept the new OpenAPI document: UPDATE_SNAPSHOTS=1 dotnet test --project tests/FakeSurveyGenerator.ContractTests"
+        }
+      ],
+      "actionId": "AC1156F7-BB77-4DB8-B28F-24EEBCCA1E5C",
+      "applyFileRenamesToManualInstructions": true,
+      "continueOnError": true
+    }
+  ]
+}

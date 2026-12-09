@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="Microsoft.FeatureManagement" />
+    <PackageReference Include="Microsoft.Identity.Web" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FakeSurveyGenerator.Messaging\FakeSurveyGenerator.Messaging.csproj" />
+    <ProjectReference Include="..\FakeSurveyGenerator.SharedKernel\FakeSurveyGenerator.SharedKernel.csproj" />
+  </ItemGroup>
+</Project>

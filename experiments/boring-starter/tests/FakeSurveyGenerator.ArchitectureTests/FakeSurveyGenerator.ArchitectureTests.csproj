@@ -1,0 +1,15 @@
+<Project Sdk="MSTest.Sdk">
+  <ItemGroup>
+    <PackageReference Include="TngTech.ArchUnitNET" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Hosts\FakeSurveyGenerator.Api\FakeSurveyGenerator.Api.csproj" />
+    <ProjectReference Include="..\..\src\Hosts\FakeSurveyGenerator.Worker\FakeSurveyGenerator.Worker.csproj" />
+    <ProjectReference Include="..\..\src\Hosts\FakeSurveyGenerator.MigrationService\FakeSurveyGenerator.MigrationService.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\FakeSurveyGenerator.Messaging\FakeSurveyGenerator.Messaging.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\FakeSurveyGenerator.Modularity\FakeSurveyGenerator.Modularity.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\FakeSurveyGenerator.Platform\FakeSurveyGenerator.Platform.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\FakeSurveyGenerator.SharedKernel\FakeSurveyGenerator.SharedKernel.csproj" />
+    <ProjectReference Include="..\FakeSurveyGenerator.Testing\FakeSurveyGenerator.Testing.csproj" />
+  </ItemGroup>
+</Project>

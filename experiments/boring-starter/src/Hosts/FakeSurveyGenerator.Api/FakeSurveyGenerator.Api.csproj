@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <ContainerFamily>resolute-chiseled-extra</ContainerFamily>
+    <UserSecretsId>68b436b7-9db4-49c5-b358-3c9bf7595e03</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FakeSurveyGenerator.ServiceDefaults\FakeSurveyGenerator.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\FakeSurveyGenerator.Modularity\FakeSurveyGenerator.Modularity.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\FakeSurveyGenerator.Platform\FakeSurveyGenerator.Platform.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Modules\FakeSurveyGenerator.Modules\FakeSurveyGenerator.Modules.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FakeSurveyGenerator.ArchitectureTests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,45 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>15.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RuntimeIdentifiers>linux-x64</RuntimeIdentifiers>
+    <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
+    <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <WarningsAsErrors>$(WarningsAsErrors);CA1848;CA2254</WarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <_ArchitectureRelDir>$([MSBuild]::MakeRelative($(MSBuildThisFileDirectory), $(MSBuildProjectDirectory)).Replace('\', '/'))/</_ArchitectureRelDir>
+    <ArchitectureLayer Condition="$(_ArchitectureRelDir.StartsWith('src/Hosts/'))">Host</ArchitectureLayer>
+    <ArchitectureLayer Condition="$(_ArchitectureRelDir.StartsWith('src/BuildingBlocks/'))">BuildingBlock</ArchitectureLayer>
+    <ArchitectureLayer Condition="$(_ArchitectureRelDir.StartsWith('src/Modules/')) And $(MSBuildProjectName.EndsWith('.Contracts'))">ModuleContracts</ArchitectureLayer>
+    <ArchitectureLayer Condition="$(_ArchitectureRelDir.StartsWith('src/Modules/')) And !$(MSBuildProjectName.EndsWith('.Contracts'))">Module</ArchitectureLayer>
+    <ArchitectureLayer Condition="$(_ArchitectureRelDir.StartsWith('tests/'))">Test</ArchitectureLayer>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(ArchitectureLayer)' != ''">
+    <AssemblyMetadata Include="FakeSurveyGenerator.Layer" Value="$(ArchitectureLayer)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(ArchitectureLayer)' != 'Host'">
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.EnvironmentChecks.txt" />
+  </ItemGroup>
+</Project>

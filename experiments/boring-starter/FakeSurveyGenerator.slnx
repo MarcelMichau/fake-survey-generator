@@ -1,0 +1,46 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="BannedSymbols.EnvironmentChecks.txt" />
+    <File Path="BannedSymbols.txt" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="NuGet.config" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/docs/">
+    <File Path="docs/runbooks.md" />
+  </Folder>
+  <Folder Name="/scripts/">
+    <File Path="scripts/bootstrap.cs" />
+    <File Path="scripts/dev-token.cs" />
+    <File Path="scripts/Directory.Build.props" />
+    <File Path="scripts/teardown.cs" />
+  </Folder>
+  <Folder Name="/src/" />
+  <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/FakeSurveyGenerator.Messaging/FakeSurveyGenerator.Messaging.csproj" />
+    <Project Path="src/BuildingBlocks/FakeSurveyGenerator.Modularity/FakeSurveyGenerator.Modularity.csproj" />
+    <Project Path="src/BuildingBlocks/FakeSurveyGenerator.Platform/FakeSurveyGenerator.Platform.csproj" />
+    <Project Path="src/BuildingBlocks/FakeSurveyGenerator.SharedKernel/FakeSurveyGenerator.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/src/Hosts/">
+    <Project Path="src/Hosts/FakeSurveyGenerator.Api/FakeSurveyGenerator.Api.csproj" />
+    <Project Path="src/Hosts/FakeSurveyGenerator.AppHost/FakeSurveyGenerator.AppHost.csproj" />
+    <Project Path="src/Hosts/FakeSurveyGenerator.MigrationService/FakeSurveyGenerator.MigrationService.csproj" />
+    <Project Path="src/Hosts/FakeSurveyGenerator.ServiceDefaults/FakeSurveyGenerator.ServiceDefaults.csproj" />
+    <Project Path="src/Hosts/FakeSurveyGenerator.Worker/FakeSurveyGenerator.Worker.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/FakeSurveyGenerator.Modules/FakeSurveyGenerator.Modules.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FakeSurveyGenerator.ArchitectureTests/FakeSurveyGenerator.ArchitectureTests.csproj" />
+    <Project Path="tests/FakeSurveyGenerator.BuildingBlocks.Tests/FakeSurveyGenerator.BuildingBlocks.Tests.csproj" />
+    <Project Path="tests/FakeSurveyGenerator.ContractTests/FakeSurveyGenerator.ContractTests.csproj" />
+    <Project Path="tests/FakeSurveyGenerator.SystemTests/FakeSurveyGenerator.SystemTests.csproj" />
+    <Project Path="tests/FakeSurveyGenerator.TestAppHost/FakeSurveyGenerator.TestAppHost.csproj" />
+    <Project Path="tests/FakeSurveyGenerator.Testing/FakeSurveyGenerator.Testing.csproj" />
+  </Folder>
+</Solution>

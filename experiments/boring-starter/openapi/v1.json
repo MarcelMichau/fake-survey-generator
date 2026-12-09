@@ -1,0 +1,23 @@
+{
+  "openapi": "3.2.0",
+  "info": {
+    "title": "FakeSurveyGenerator.Api | v1",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost"
+    }
+  ],
+  "paths": {},
+  "components": {
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "description": "Entra ID access token (dotnet user-jwts locally). Users need the scope, services the app role (<permission>.All).",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}

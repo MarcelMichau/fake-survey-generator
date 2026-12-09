@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.SqlServer" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\Hosts\FakeSurveyGenerator.AppHost\Infrastructure\SqlContainerImage.cs" Link="SqlContainerImage.cs" />
+  </ItemGroup>
+</Project>

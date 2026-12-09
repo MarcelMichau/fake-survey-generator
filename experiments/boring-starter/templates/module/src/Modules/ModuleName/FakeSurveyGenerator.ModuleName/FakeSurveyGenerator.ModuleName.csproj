@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- dotnet ef migrations add <Name> -p src/Modules/ModuleName/FakeSurveyGenerator.ModuleName -o Persistence/Migrations -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FakeSurveyGenerator.ModuleName.Contracts\FakeSurveyGenerator.ModuleName.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\FakeSurveyGenerator.Messaging\FakeSurveyGenerator.Messaging.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\FakeSurveyGenerator.Modularity\FakeSurveyGenerator.Modularity.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\FakeSurveyGenerator.SharedKernel\FakeSurveyGenerator.SharedKernel.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(AssemblyName).Tests" />
+    <InternalsVisibleTo Include="$(AssemblyName).IntegrationTests" />
+  </ItemGroup>
+</Project>

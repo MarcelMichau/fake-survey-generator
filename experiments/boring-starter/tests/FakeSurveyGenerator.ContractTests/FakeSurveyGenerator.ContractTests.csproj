@@ -1,0 +1,6 @@
+<Project Sdk="MSTest.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\FakeSurveyGenerator.Testing\FakeSurveyGenerator.Testing.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\FakeSurveyGenerator.Messaging\FakeSurveyGenerator.Messaging.csproj" />
+  </ItemGroup>
+</Project>

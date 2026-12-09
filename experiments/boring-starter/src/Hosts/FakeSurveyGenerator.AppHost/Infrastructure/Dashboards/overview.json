@@ -1,0 +1,568 @@
+{
+  "title": "FakeSurveyGenerator overview",
+  "uid": "fakesurveygenerator-overview",
+  "schemaVersion": 39,
+  "editable": true,
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "refresh": "5m",
+  "templating": {
+    "list": [
+      {
+        "name": "ds",
+        "label": "Data source",
+        "type": "datasource",
+        "query": "grafana-azure-monitor-datasource",
+        "current": {}
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "row",
+      "title": "API",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": [],
+      "id": 1
+    },
+    {
+      "type": "timeseries",
+      "title": "Requests per minute by version",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 1
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "requests\n| where $__timeFilter(timestamp)\n| where cloud_RoleName == 'api'\n| extend version = extract(@'^/(v\\d+)/', 1, tostring(parse_url(url).Path))\n| summarize requests = sum(itemCount) by bin(timestamp, 1m), version\n| order by timestamp asc",
+            "resources": [
+              "__APPINSIGHTS_ID__"
+            ],
+            "resultFormat": "time_series"
+          }
+        }
+      ],
+      "id": 2
+    },
+    {
+      "type": "timeseries",
+      "title": "Server error rate (%)",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 1
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "requests\n| where $__timeFilter(timestamp)\n| where cloud_RoleName == 'api'\n| summarize errors = 100.0 * sumif(itemCount, toint(resultCode) >= 500) / sum(itemCount) by bin(timestamp, 5m)\n| order by timestamp asc",
+            "resources": [
+              "__APPINSIGHTS_ID__"
+            ],
+            "resultFormat": "time_series"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "id": 3
+    },
+    {
+      "type": "timeseries",
+      "title": "Latency p50 / p95 by endpoint",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 1
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "requests\n| where $__timeFilter(timestamp)\n| where cloud_RoleName == 'api'\n| summarize p50 = percentile(duration, 50), p95 = percentile(duration, 95) by bin(timestamp, 5m), name\n| order by timestamp asc",
+            "resources": [
+              "__APPINSIGHTS_ID__"
+            ],
+            "resultFormat": "time_series"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "id": 4
+    },
+    {
+      "type": "row",
+      "title": "Messaging",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 9
+      },
+      "panels": [],
+      "id": 5
+    },
+    {
+      "type": "timeseries",
+      "title": "Outbox pending by module",
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 0,
+        "y": 10
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "customMetrics\n| where $__timeFilter(timestamp)\n| where name == 'fakesurveygenerator.outbox.pending'\n| summarize pending = max(valueMax) by bin(timestamp, 1m), module = tostring(customDimensions.module)\n| order by timestamp asc",
+            "resources": [
+              "__APPINSIGHTS_ID__"
+            ],
+            "resultFormat": "time_series"
+          }
+        }
+      ],
+      "id": 6
+    },
+    {
+      "type": "timeseries",
+      "title": "Oldest pending age by module",
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 6,
+        "y": 10
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "customMetrics\n| where $__timeFilter(timestamp)\n| where name == 'fakesurveygenerator.outbox.oldest_pending_age'\n| summarize age = max(valueMax) by bin(timestamp, 1m), module = tostring(customDimensions.module)\n| order by timestamp asc",
+            "resources": [
+              "__APPINSIGHTS_ID__"
+            ],
+            "resultFormat": "time_series"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "id": 7
+    },
+    {
+      "type": "timeseries",
+      "title": "Relayed by module",
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 12,
+        "y": 10
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "customMetrics\n| where $__timeFilter(timestamp)\n| where name == 'fakesurveygenerator.outbox.relayed'\n| summarize relayed = sum(valueSum) by bin(timestamp, 5m), module = tostring(customDimensions.module)\n| order by timestamp asc",
+            "resources": [
+              "__APPINSIGHTS_ID__"
+            ],
+            "resultFormat": "time_series"
+          }
+        }
+      ],
+      "id": 8
+    },
+    {
+      "type": "timeseries",
+      "title": "Handled by outcome",
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 18,
+        "y": 10
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "customMetrics\n| where $__timeFilter(timestamp)\n| where name == 'fakesurveygenerator.messaging.handled'\n| summarize handled = sum(valueSum) by bin(timestamp, 5m), outcome = tostring(customDimensions.outcome)\n| order by timestamp asc",
+            "resources": [
+              "__APPINSIGHTS_ID__"
+            ],
+            "resultFormat": "time_series"
+          }
+        }
+      ],
+      "id": 9
+    },
+    {
+      "type": "timeseries",
+      "title": "Handle duration (avg) by subject",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 18
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "customMetrics\n| where $__timeFilter(timestamp)\n| where name == 'fakesurveygenerator.messaging.handle_duration'\n| summarize seconds = sum(valueSum) / sum(valueCount) by bin(timestamp, 5m), subject = tostring(customDimensions.subject)\n| order by timestamp asc",
+            "resources": [
+              "__APPINSIGHTS_ID__"
+            ],
+            "resultFormat": "time_series"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "id": 10
+    },
+    {
+      "type": "timeseries",
+      "title": "Dead-lettered messages by entity",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 18
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Monitor",
+          "azureMonitor": {
+            "resources": [
+              {
+                "subscription": "__SUBSCRIPTION__",
+                "resourceGroup": "__RESOURCE_GROUP__",
+                "metricNamespace": "microsoft.servicebus/namespaces",
+                "resourceName": "__SERVICE_BUS__"
+              }
+            ],
+            "metricNamespace": "microsoft.servicebus/namespaces",
+            "metricName": "DeadletteredMessages",
+            "aggregation": "Maximum",
+            "timeGrain": "auto",
+            "dimensionFilters": [
+              {
+                "dimension": "EntityName",
+                "operator": "eq",
+                "filters": []
+              }
+            ]
+          }
+        }
+      ],
+      "id": 11
+    },
+    {
+      "type": "row",
+      "title": "Jobs",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 26
+      },
+      "panels": [],
+      "id": 12
+    },
+    {
+      "type": "timeseries",
+      "title": "Job executions by job and result",
+      "gridPos": {
+        "h": 8,
+        "w": 16,
+        "x": 0,
+        "y": 27
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "ContainerAppSystemLogs_CL\n| where $__timeFilter(TimeGenerated)\n| where JobName_s != '' and Reason_s in ('Completed', 'BackoffLimitExceeded', 'DeadlineExceeded')\n| extend result = iff(Reason_s == 'Completed', 'succeeded', 'failed')\n| summarize executions = count() by bin(TimeGenerated, 1h), series = strcat(JobName_s, ' ', result)\n| order by TimeGenerated asc",
+            "resources": [
+              "__WORKSPACE_ID__"
+            ],
+            "resultFormat": "time_series"
+          }
+        }
+      ],
+      "id": 13
+    },
+    {
+      "type": "stat",
+      "title": "Smoke test: last result",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 27
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "ContainerAppSystemLogs_CL\n| where $__timeFilter(TimeGenerated)\n| where JobName_s == 'smoke-test' and Reason_s in ('Completed', 'BackoffLimitExceeded', 'DeadlineExceeded')\n| top 1 by TimeGenerated desc\n| project result = iff(Reason_s == 'Completed', 'passed', 'failed')",
+            "resources": [
+              "__WORKSPACE_ID__"
+            ],
+            "resultFormat": "time_series"
+          }
+        }
+      ],
+      "id": 14
+    },
+    {
+      "type": "row",
+      "title": "Feature flags",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 35
+      },
+      "panels": [],
+      "id": 15
+    },
+    {
+      "type": "timeseries",
+      "title": "Flag evaluations by flag and result",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 36
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "traces\n| where $__timeFilter(timestamp)\n| where message == 'FeatureEvaluation'\n| summarize evaluations = sum(itemCount) by bin(timestamp, 5m), flag = strcat(tostring(customDimensions.FeatureName), '=', tostring(customDimensions.Enabled))\n| order by timestamp asc",
+            "resources": [
+              "__APPINSIGHTS_ID__"
+            ],
+            "resultFormat": "time_series"
+          }
+        }
+      ],
+      "id": 16
+    },
+    {
+      "type": "row",
+      "title": "Platform",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 44
+      },
+      "panels": [],
+      "id": 17
+    },
+    {
+      "type": "timeseries",
+      "title": "API replicas",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 45
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Monitor",
+          "azureMonitor": {
+            "resources": [
+              {
+                "subscription": "__SUBSCRIPTION__",
+                "resourceGroup": "__RESOURCE_GROUP__",
+                "metricNamespace": "microsoft.app/containerapps",
+                "resourceName": "api"
+              }
+            ],
+            "metricNamespace": "microsoft.app/containerapps",
+            "metricName": "Replicas",
+            "aggregation": "Average",
+            "timeGrain": "auto"
+          }
+        }
+      ],
+      "id": 18
+    },
+    {
+      "type": "timeseries",
+      "title": "Worker replicas",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 45
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Monitor",
+          "azureMonitor": {
+            "resources": [
+              {
+                "subscription": "__SUBSCRIPTION__",
+                "resourceGroup": "__RESOURCE_GROUP__",
+                "metricNamespace": "microsoft.app/containerapps",
+                "resourceName": "worker"
+              }
+            ],
+            "metricNamespace": "microsoft.app/containerapps",
+            "metricName": "Replicas",
+            "aggregation": "Average",
+            "timeGrain": "auto"
+          }
+        }
+      ],
+      "id": 19
+    },
+    {
+      "type": "timeseries",
+      "title": "SQL CPU %",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 45
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Monitor",
+          "azureMonitor": {
+            "resources": [
+              {
+                "subscription": "__SUBSCRIPTION__",
+                "resourceGroup": "__RESOURCE_GROUP__",
+                "metricNamespace": "microsoft.sql/servers/databases",
+                "resourceName": "__SQL_DATABASE__"
+              }
+            ],
+            "metricNamespace": "microsoft.sql/servers/databases",
+            "metricName": "cpu_percent",
+            "aggregation": "Average",
+            "timeGrain": "auto"
+          }
+        }
+      ],
+      "id": 20
+    }
+  ]
+}

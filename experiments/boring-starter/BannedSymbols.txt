@@ -1,0 +1,9 @@
+P:System.DateTime.Now;Use TimeProvider (inject it; FakeTimeProvider in tests)
+P:System.DateTime.UtcNow;Use TimeProvider (inject it; FakeTimeProvider in tests)
+P:System.DateTime.Today;Use TimeProvider (inject it; FakeTimeProvider in tests)
+P:System.DateTimeOffset.Now;Use TimeProvider (inject it; FakeTimeProvider in tests)
+P:System.DateTimeOffset.UtcNow;Use TimeProvider (inject it; FakeTimeProvider in tests)
+P:System.Threading.Tasks.Task`1.Result;Await the task instead of blocking
+M:System.Threading.Tasks.Task.Wait;Await the task instead of blocking
+M:System.Threading.Tasks.Task.WaitAll;Await Task.WhenAll instead of blocking
+M:Microsoft.EntityFrameworkCore.InMemoryDbContextOptionsExtensions.UseInMemoryDatabase;Test against SQL Server (design-testing.md); the in-memory provider is not used

@@ -1,0 +1,9 @@
+<Project Sdk="MSTest.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Hosts\FakeSurveyGenerator.AppHost\FakeSurveyGenerator.AppHost.csproj" />
+    <ProjectReference Include="..\FakeSurveyGenerator.Testing\FakeSurveyGenerator.Testing.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,11 @@
+<Project Sdk="MSTest.Sdk">
+  <PropertyGroup>
+    <MSTestParallelizeScope>ClassLevel</MSTestParallelizeScope>
+    <MSTestParallelizeWorkers>0</MSTestParallelizeWorkers>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Modules\ModuleName\FakeSurveyGenerator.ModuleName\FakeSurveyGenerator.ModuleName.csproj" />
+    <ProjectReference Include="..\..\..\FakeSurveyGenerator.Testing\FakeSurveyGenerator.Testing.csproj" />
+    <ProjectReference Include="..\..\..\FakeSurveyGenerator.TestAppHost\FakeSurveyGenerator.TestAppHost.csproj" />
+  </ItemGroup>
+</Project>

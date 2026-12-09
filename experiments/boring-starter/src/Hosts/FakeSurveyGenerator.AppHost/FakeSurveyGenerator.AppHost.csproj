@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UserSecretsId>4ea0a29b-5df7-453f-877f-33b3375eef26</UserSecretsId>
+    <NoWarn>$(NoWarn);ASPIREAZURE001;ASPIREAZURE003;ASPIREPIPELINES001;ASPIREPROBES001;AZPROVISION001</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
+    <PackageReference Include="Aspire.Hosting.Azure.AppConfiguration" />
+    <PackageReference Include="Aspire.Hosting.Azure.AppContainers" />
+    <PackageReference Include="Aspire.Hosting.Azure.ApplicationInsights" />
+    <PackageReference Include="Aspire.Hosting.Azure.KeyVault" />
+    <PackageReference Include="Aspire.Hosting.Azure.Network" />
+    <PackageReference Include="Aspire.Hosting.Azure.OperationalInsights" />
+    <PackageReference Include="Aspire.Hosting.Azure.ServiceBus" />
+    <PackageReference Include="Aspire.Hosting.Azure.Sql" />
+    <PackageReference Include="Azure.ResourceManager.AppContainers" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FakeSurveyGenerator.ServiceDefaults\FakeSurveyGenerator.ServiceDefaults.csproj" IsAspireProjectResource="false" />
+    <ProjectReference Include="..\..\BuildingBlocks\FakeSurveyGenerator.Messaging\FakeSurveyGenerator.Messaging.csproj" IsAspireProjectResource="false" />
+    <ProjectReference Include="..\..\BuildingBlocks\FakeSurveyGenerator.Modularity\FakeSurveyGenerator.Modularity.csproj" IsAspireProjectResource="false" />
+    <ProjectReference Include="..\..\BuildingBlocks\FakeSurveyGenerator.Platform\FakeSurveyGenerator.Platform.csproj" IsAspireProjectResource="false" />
+    <ProjectReference Include="..\..\Modules\FakeSurveyGenerator.Modules\FakeSurveyGenerator.Modules.csproj" IsAspireProjectResource="false" />
+  </ItemGroup>
+</Project>
