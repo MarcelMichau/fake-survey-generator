@@ -8,7 +8,6 @@ public sealed class AuditEntry
 
     public DateTimeOffset OccurredAt { get; init; }
 
-    /// <summary>Business verb, e.g. <c>orders.order.cancelled</c>; else <c>&lt;schema&gt;.&lt;entity&gt;.created|modified|deleted</c>.</summary>
     public required string Action { get; init; }
 
     public required string EntityType { get; init; }

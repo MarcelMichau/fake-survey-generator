@@ -140,8 +140,6 @@ public sealed partial class ConventionRuleTests
         }
     }
 
-    // Rule 18 (names): our ActivitySources and Meters are named FakeSurveyGenerator.* (or the host's application name, which is
-    // FakeSurveyGenerator.<Host>), and our instruments fakesurveygenerator.*. Tags are checked at run time by MetricTagRecorder.
     [TestMethod]
     public void TelemetryNames_AreUnderTheRootNamespace()
     {

@@ -35,7 +35,6 @@ internal static class Networking
             .AllowInbound(port: "5671-5672", from: AzureServiceTags.VirtualNetwork, protocol: SecurityRuleProtocol.Tcp)
             .DenyInbound(from: AzureServiceTags.Internet);
 
-        // Aspire's in-VNet deployment script for SQL behind a private endpoint (delegated by WithAdminDeploymentScriptSubnet).
         var deploymentScripts = vnet.AddSubnet("deployment-scripts", profile.Subnet("3.0/27"))
             .DenyInbound(from: AzureServiceTags.Internet);
 

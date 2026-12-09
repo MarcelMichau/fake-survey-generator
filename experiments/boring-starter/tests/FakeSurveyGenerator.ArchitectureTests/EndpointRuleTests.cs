@@ -37,7 +37,6 @@ public sealed class EndpointRuleTests
     [TestMethod]
     public async Task HealthReady_AnonymousCaller_IsNotChallenged()
     {
-        // No database here, so readiness may be Unhealthy (503); what matters is that probes need no token.
         using var client = s_api.CreateClient();
 
         using var response = await client.GetAsync(new Uri("/health/ready", UriKind.Relative), TestContext.CancellationToken);

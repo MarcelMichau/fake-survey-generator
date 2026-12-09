@@ -7,7 +7,6 @@ namespace FakeSurveyGenerator.ContractTests;
 [TestClass]
 public sealed class OpenApiTests
 {
-    // The API registers its DbContexts at startup but never connects while serving the document.
     private const string UnusedSqlConnection = "Server=localhost;Database=unused;User ID=unused;Password=unused;TrustServerCertificate=true";
 
     public TestContext TestContext { get; set; } = null!;

@@ -87,7 +87,7 @@ public static class Extensions
                 if (samplingRatio is { } ratio)
                 {
                     options.SamplingRatio = ratio;
-                    options.TracesPerSecond = null;   // takes precedence over SamplingRatio when set
+                    options.TracesPerSecond = null;
                 }
             });
         }

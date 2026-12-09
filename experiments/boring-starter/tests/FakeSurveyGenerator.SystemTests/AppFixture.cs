@@ -20,12 +20,11 @@ public static class AppFixture
     {
         ArgumentNullException.ThrowIfNull(context);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken);
-        timeout.CancelAfter(TimeSpan.FromMinutes(10));   // first run pulls SQL Server and the emulator
+        timeout.CancelAfter(TimeSpan.FromMinutes(10));
 
         var builder = await DistributedApplicationTestingBuilder.CreateAsync<ApplicationHost>(timeout.Token);
         foreach (var container in builder.Resources.OfType<ContainerResource>())
         {
-            // Fresh state per run, and no clash with a developer's local data volumes.
             foreach (var mount in container.Annotations.OfType<ContainerMountAnnotation>().ToList())
             {
                 container.Annotations.Remove(mount);
@@ -81,7 +80,6 @@ public static class AppFixture
         return client;
     }
 
-    /// <summary>Polls until <paramref name="condition"/> holds; Aspire tests never use fixed sleeps.</summary>
     public static async Task EventuallyAsync(Func<Task<bool>> condition, string what, CancellationToken cancellationToken, TimeSpan? within = null)
     {
         ArgumentNullException.ThrowIfNull(condition);

@@ -131,9 +131,6 @@ public sealed class DependencyRuleTests
     public void DomainTypes_UseInfrastructureTypes_NeverHappens()
     {
         var rule = Types().That().ResideInNamespaceMatching(@".*\.Domain(\..*)?$")
-            // NotDependOnAnyTypesThat filters the dependency targets themselves. NotDependOnAny(Types()...) would only
-            // match types in the loaded architecture, and EF Core, ASP.NET Core and Azure SDK assemblies aren't loaded,
-            // so that form passed vacuously (caught by eng/negative-checks.sh).
             .Should().NotDependOnAnyTypesThat().ResideInNamespaceMatching(@"^(Microsoft\.EntityFrameworkCore|Microsoft\.AspNetCore|Azure)(\..*)?$")
             .Because("the domain model stays free of infrastructure (rule 5)")
             .WithoutRequiringPositiveResults();
@@ -150,8 +147,6 @@ public sealed class DependencyRuleTests
             return;
         }
 
-        // EF Core generates migrations and the model snapshot as public types; `dotnet ef migrations add` must keep
-        // working without hand edits, so they are the one exemption.
         var rule = Types().That().ResideInAssembly(modules[0], modules[1..]).And().ArePublic()
             .And().AreNotAssignableTo(typeof(Microsoft.EntityFrameworkCore.Migrations.Migration))
             .And().AreNotAssignableTo(typeof(Microsoft.EntityFrameworkCore.Infrastructure.ModelSnapshot))

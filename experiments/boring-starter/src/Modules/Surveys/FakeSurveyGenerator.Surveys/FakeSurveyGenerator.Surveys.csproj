@@ -3,7 +3,6 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
-    <!-- dotnet ef migrations add <Name> -p src/Modules/Surveys/FakeSurveyGenerator.Surveys -o Persistence/Migrations -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>

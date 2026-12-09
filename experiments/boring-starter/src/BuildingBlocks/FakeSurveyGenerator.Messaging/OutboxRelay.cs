@@ -148,7 +148,6 @@ public sealed partial class OutboxRelay<TDbContext>(
         return rows.Count;
     }
 
-    /// <summary>The module's unsent rows and the oldest one's age, at most every 15 seconds (metrics export every 60).</summary>
     private async Task MeasureBacklogAsync(CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();

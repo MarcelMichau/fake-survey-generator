@@ -41,7 +41,6 @@ internal static class Data
             var db = infra.GetProvisionableResources().OfType<SqlDatabase>().Single();
             if (profile.SqlServerless)
             {
-                // General Purpose serverless: pauses after an hour idle, so dev costs storage only overnight.
                 db.Sku = new SqlSku { Name = "GP_S_Gen5", Tier = "GeneralPurpose", Family = "Gen5", Capacity = 2 };
                 db.AutoPauseDelay = 60;
                 db.MinCapacity = 0.5;

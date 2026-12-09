@@ -80,8 +80,6 @@ public sealed class ConfigurationRuleTests
         }
     }
 
-    // Each host starts in each Azure environment: its appsettings.{Env}.json and the AppHost's shared settings bind and pass
-    // validation (ValidateOnStart), with fake wiring in place of what provisioning produces.
     [TestMethod]
     [DynamicData(nameof(AzureHostEnvironments))]
     public async Task Host_AzureEnvironmentSettings_PassStartupValidation(string host, string environment)
@@ -94,8 +92,6 @@ public sealed class ConfigurationRuleTests
     public static IEnumerable<object[]> AzureHostEnvironments() =>
         TestHosts.Names.SelectMany(host => new object[][] { [host, "Dev"], [host, "Prod"] });
 
-    // The Worker's job mode starts in each Azure environment too (one Container Apps Job per job). dlq-replay and
-    // audit-erase also need their command-line arguments, given at start.
     [TestMethod]
     [DataRow("smoke-test", "Dev")]
     [DataRow("smoke-test", "Prod")]

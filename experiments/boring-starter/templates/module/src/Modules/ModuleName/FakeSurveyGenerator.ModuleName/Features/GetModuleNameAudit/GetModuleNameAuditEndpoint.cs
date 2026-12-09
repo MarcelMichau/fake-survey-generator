@@ -8,10 +8,6 @@ using FakeSurveyGenerator.ModuleName.Persistence;
 
 namespace FakeSurveyGenerator.ModuleName.Features.GetModuleNameAudit;
 
-/// <summary>
-/// <c>GET /v1/modulename/audit</c>: the module's audit trail, newest first, cursor-paginated, optionally for one entity
-/// (design-audit.md). Audit access is its own permission.
-/// </summary>
 internal static class GetModuleNameAuditEndpoint
 {
     public static void Map(IEndpointRouteBuilder module) =>

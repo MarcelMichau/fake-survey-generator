@@ -60,8 +60,6 @@ public sealed class RegistrationRuleTests
         DependencyRuleTests.AssertNoViolations(violations, "Every module is listed once in ModuleCatalog.All (rule 10).");
     }
 
-    // Entity configurations are applied one line each in OnModelCreating (no ApplyConfigurationsFromAssembly), so a
-    // forgotten line would silently fall back to EF Core conventions: wrong lengths, keys or conversions.
     [TestMethod]
     public void EntityConfigurations_InModules_AreAppliedByTheirDbContext()
     {

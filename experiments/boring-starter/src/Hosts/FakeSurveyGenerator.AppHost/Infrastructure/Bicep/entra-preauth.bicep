@@ -13,7 +13,7 @@ var scopeList = json(scopes)
 
 resource api 'Microsoft.Graph/applications@v1.0' = {
   uniqueName: apiUniqueName
-  displayName: '${appName} API (${environmentName})'   // must match entra.bicep
+  displayName: '${appName} API (${environmentName})'
   api: {
     requestedAccessTokenVersion: 2
     oauth2PermissionScopes: scopeList

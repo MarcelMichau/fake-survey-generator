@@ -50,7 +50,7 @@ internal static class Messaging
             {
                 var identifier = Azure.Provisioning.Infrastructure.NormalizeBicepIdentifier(SubscriptionResourceName(subscription));
                 var parent = provisioned.Single(resource => resource.BicepIdentifier == identifier);
-                parent.DeadLetteringOnFilterEvaluationExceptions = true;   // not in Aspire's subscription model
+                parent.DeadLetteringOnFilterEvaluationExceptions = true;
                 var rule = new Provisioning.ServiceBusRule($"{identifier}_filter")
                 {
                     Parent = parent,

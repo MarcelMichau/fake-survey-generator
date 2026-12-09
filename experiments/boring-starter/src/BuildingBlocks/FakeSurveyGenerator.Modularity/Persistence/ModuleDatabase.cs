@@ -23,7 +23,6 @@ public static class ModuleDatabase
             .UseSqlServer(builder.Configuration.GetConnectionString(ConnectionName), sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", schema))
             .AddInterceptors(new DomainEventsAndAuditInterceptor(services, services.GetRequiredService<ICurrentActor>(), services.GetRequiredService<TimeProvider>())));
 
-        // Aspire's documented way to add health checks, retries and telemetry to a context we register ourselves.
         builder.EnrichSqlServerDbContext<TContext>();
         return builder;
     }

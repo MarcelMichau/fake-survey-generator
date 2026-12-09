@@ -13,7 +13,6 @@ internal sealed record DatabasePrincipal(IResourceBuilder<AzureUserAssignedIdent
 
 internal static class Jobs
 {
-    /// <summary>The longest any job may run before Container Apps stops it (30 minutes).</summary>
     private const int ReplicaTimeoutSeconds = 1800;
 
     public static IReadOnlyList<DatabasePrincipal> AddJobs(

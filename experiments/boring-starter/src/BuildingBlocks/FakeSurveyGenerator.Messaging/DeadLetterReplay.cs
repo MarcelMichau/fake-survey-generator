@@ -93,7 +93,7 @@ public sealed partial class DeadLetterReplay(ServiceBusClient client, IOptions<D
             var batch = await receiver.ReceiveMessagesAsync(Math.Min(100, settings.Max - total), s_receiveWait, cancellationToken);
             if (batch.Count == 0 || batch.All(message => seen.Contains(message.SequenceNumber)))
             {
-                break;   // empty, or only messages this run already left alone
+                break;
             }
 
             foreach (var message in batch)

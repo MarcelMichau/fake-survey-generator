@@ -51,10 +51,6 @@ internal sealed record EnvironmentProfile
 
     public string AlertWebhook { get; private init; } = "";
 
-    /// <summary>
-    /// Durable Task Scheduler capacity units (<c>Parameters__dts_capacity_units</c>): 0 = Consumption (the default in both
-    /// environments, S11), 1-3 = Dedicated. Zone redundancy needs 3 and depends on the region.
-    /// </summary>
     public int DtsCapacityUnits { get; private init; }
 
     public int MessagesPerReplica { get; private init; } = 10;

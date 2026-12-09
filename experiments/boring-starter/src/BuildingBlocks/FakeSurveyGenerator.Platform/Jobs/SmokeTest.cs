@@ -80,7 +80,7 @@ internal static class SmokeTestRegistration
         builder.Services.Configure<HttpStandardResilienceOptions>($"{nameof(SmokeTest)}-standard", resilience =>
         {
             resilience.AttemptTimeout.Timeout = TimeSpan.FromSeconds(30);
-            resilience.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(90);   // at least twice the attempt timeout
+            resilience.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(90);
             resilience.Retry.MaxRetryAttempts = 6;
             resilience.TotalRequestTimeout.Timeout = TimeSpan.FromMinutes(3);
         });

@@ -89,7 +89,7 @@ internal static class Observability
         }
 
         resources.KeyVault.WithAuditLogs<AzureKeyVaultResource, KeyVaultService>(telemetry, "audit", isGroup: true);
-        resources.AppConfiguration.WithAuditLogs<AzureAppConfigurationResource, AppConfigurationStore>(telemetry, "Audit");   // AACAudit: flag and runtime-setting changes
+        resources.AppConfiguration.WithAuditLogs<AzureAppConfigurationResource, AppConfigurationStore>(telemetry, "Audit");
         resources.ServiceBus.WithAuditLogs<AzureServiceBusResource, ServiceBusNamespace>(telemetry, "audit", isGroup: true);
 
         var environmentName = profile.Name.ToLowerInvariant();
