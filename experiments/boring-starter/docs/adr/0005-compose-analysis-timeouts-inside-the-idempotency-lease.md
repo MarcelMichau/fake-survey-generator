@@ -1,0 +1,5 @@
+# Compose analysis timeouts inside the idempotency lease
+
+Survey analysis replaces the starter's default HTTP resilience with FSG's pipeline: a 55-second attempt, a 60-second total, no retry of the provider POST, eight concurrent calls with no queue, and buffered responses. Settings bind from `SurveyAnalysis:Resilience` through a small validated options class. Binding the whole `HttpStandardResilienceOptions` type pulls experimental retry-budget APIs into the .NET 11 configuration binder.
+
+The analysis endpoint's deadline is 58 seconds, above the starter's 30-second API default. A slow provider attempt therefore ends at 55 seconds with a 503 and its `survey-analysis.timeout` code, before the 504 deadline. The deadline also bounds token acquisition. The request finishes before the 60-second idempotency lease (`IdempotencyEndpoints.Lease`) lapses, so a retry with the same key can't start a second analysis. A unit test pins attempt < deadline < lease. The 60-second total budget is never reached inside the endpoint; it is kept as FSG's provider budget.

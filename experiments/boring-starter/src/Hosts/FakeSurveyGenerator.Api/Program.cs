@@ -7,6 +7,8 @@ var app = ApiHost.CreateBuilder(args).Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseDefaultFiles();
+app.UseStaticFiles();
 app.UseAppConfigurationRefresh();
 app.UseAuthentication();
 app.UseCallerTelemetry();

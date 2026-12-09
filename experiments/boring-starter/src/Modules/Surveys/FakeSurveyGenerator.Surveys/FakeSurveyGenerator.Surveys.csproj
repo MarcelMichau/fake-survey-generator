@@ -16,5 +16,6 @@
   <ItemGroup>
     <InternalsVisibleTo Include="$(AssemblyName).Tests" />
     <InternalsVisibleTo Include="$(AssemblyName).IntegrationTests" />
+    <InternalsVisibleTo Include="FakeSurveyGenerator.BrowserSmoke" />
   </ItemGroup>
 </Project>

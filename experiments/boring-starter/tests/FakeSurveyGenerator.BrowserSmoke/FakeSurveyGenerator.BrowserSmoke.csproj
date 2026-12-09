@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FakeSurveyGenerator.Testing\FakeSurveyGenerator.Testing.csproj" />
+    <ProjectReference Include="..\FakeSurveyGenerator.TestAppHost\FakeSurveyGenerator.TestAppHost.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Surveys\FakeSurveyGenerator.Surveys\FakeSurveyGenerator.Surveys.csproj" />
+  </ItemGroup>
+</Project>

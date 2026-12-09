@@ -11,10 +11,11 @@ using System.Text.RegularExpressions;
 var scopes = new Option<string[]>("--scope") { Description = "Delegated permission (scp) for a user caller, e.g. Orders.Read. Repeat for more.", AllowMultipleArgumentsPerToken = true };
 var roles = new Option<string[]>("--role") { Description = "App role (roles) for a service caller: a permission plus .All, e.g. Orders.Read.All. Repeat for more.", AllowMultipleArgumentsPerToken = true };
 var name = new Option<string>("--name") { Description = "The caller's name; its object ID (oid) is derived from it, so the same name is the same actor in the audit trail.", DefaultValueFactory = _ => "dev-user" };
+var email = new Option<string?>("--email") { Description = "Adds name and email claims for a user caller (the Surveys registration profile)." };
 var validFor = new Option<string>("--valid-for") { Description = "Lifetime, e.g. 8h or 7d.", DefaultValueFactory = _ => "7d" };
 var whatIf = new Option<bool>("--what-if") { Description = "Print the dotnet user-jwts command; mint nothing." };
 
-var root = new RootCommand("Mint a local development token for the API.") { scopes, roles, name, validFor, whatIf };
+var root = new RootCommand("Mint a local development token for the API.") { scopes, roles, name, email, validFor, whatIf };
 root.Validators.Add(result =>
 {
     var requestedScopes = result.GetValue(scopes) ?? [];
@@ -53,6 +54,11 @@ root.SetAction(parse =>
     if (requestedScopes.Length > 0)
     {
         arguments.AddRange(["--claim", $"scp={string.Join(' ', requestedScopes)}"]);
+    }
+
+    if (parse.GetValue(email) is { } address)
+    {
+        arguments.AddRange(["--claim", $"name={callerName}", "--claim", $"email={address}"]);
     }
 
     foreach (var role in requestedRoles)

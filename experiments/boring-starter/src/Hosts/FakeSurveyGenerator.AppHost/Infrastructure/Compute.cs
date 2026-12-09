@@ -95,6 +95,10 @@ internal static class Compute
             api.WithReference(database);
             worker.WithReference(database);
             smokeTest.WithReference(api).WaitFor(api).WithExplicitStart();
+            builder.AddViteApp("ui", "../../client/ui")
+                .WithReference(api)
+                .WaitFor(api)
+                .WithHttpHealthCheck();
             builder.AddJobs(jobs, profile, dependencies, migrations, sharedSettings);
             return;
         }

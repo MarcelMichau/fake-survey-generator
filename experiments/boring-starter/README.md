@@ -2,6 +2,29 @@
 
 A modular-monolith API and Worker on .NET 11, run locally with Aspire and deployed to Azure Container Apps.
 
+## Fake Survey Generator experiment
+
+This folder ports Fake Survey Generator (FSG) onto Boring .NET Starter `7ef581b`, next to the existing application in
+`src/`. One `Surveys` module holds users and surveys. The forked React UI is in `src/client/ui`. The existing FSG
+application and its pipeline are unchanged.
+
+- Verify everything locally (Docker, .NET 11, Node.js 24, Python 3; x64 or ARM64): `scripts/verify.sh`
+- Results, behavior differences and template friction: [docs/parity-report.md](docs/parity-report.md)
+- Decisions specific to the experiment: [docs/adr](docs/adr)
+
+To use the UI locally, run `dotnet aspire run` and open the `ui` resource. Then sign in by pasting a development
+token:
+
+```
+dotnet scripts/dev-token.cs -- --scope Surveys.Read --scope Surveys.Write --name "Ada" --email ada@example.test
+```
+
+Survey analysis needs `SurveyAnalysis:Endpoint` (a Foundry resource) and an Azure developer credential. Without it,
+analysis returns 503 and creating surveys still works.
+
+After an API change, accept the OpenAPI snapshot (below) and regenerate the UI types with `npm run generate:api` in
+`src/client/ui`. `npm run check:api` fails when they drift.
+
 ## Prerequisites
 
 - .NET 11 SDK (the version in `global.json`)
