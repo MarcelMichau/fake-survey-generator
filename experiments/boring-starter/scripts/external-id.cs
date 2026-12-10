@@ -397,6 +397,9 @@ static class Teardown
             await graph.SendAsync(HttpMethod.Delete, $"directory/deletedItems/{user["id"]}", null, cancellationToken, allowNotFound: true);
             Out.Detail($"deleted user {user["displayName"]}");
         }
+
+        await graph.SendAsync(HttpMethod.Delete, $"servicePrincipals(appId='{Graph.CommandLineToolsAppId}')", null, cancellationToken, allowNotFound: true);
+        Out.Detail("deleted the Microsoft Graph Command Line Tools service principal this script's consent created");
     }
 }
 
@@ -410,7 +413,7 @@ static class Ids
 
 sealed class Graph(HttpClient http) : IDisposable
 {
-    private const string GraphCommandLineTools = "14d82eec-204b-4c2f-b7e8-296a70dab67e";
+    public const string CommandLineToolsAppId = "14d82eec-204b-4c2f-b7e8-296a70dab67e";
 
     private static readonly string[] s_scopes =
     [
@@ -424,7 +427,7 @@ sealed class Graph(HttpClient http) : IDisposable
         var credential = new DeviceCodeCredential(new DeviceCodeCredentialOptions
         {
             TenantId = tenantId,
-            ClientId = GraphCommandLineTools,
+            ClientId = CommandLineToolsAppId,
             DeviceCodeCallback = (code, _) =>
             {
                 Out.Detail(code.Message);

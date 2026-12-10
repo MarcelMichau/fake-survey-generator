@@ -276,8 +276,9 @@ dotnet scripts/external-id.cs -- assign-auditor --subscription <subscription-id>
 Use an address on a real domain or on the tenant's own `<tenant>.onmicrosoft.com` domain: sign-in for a user on the
 reserved `example.com` domain fails with `AADSTS5000224`.
 
-To delete the tenant, run `teardown` before `scripts/teardown.cs`. It deletes the user flows, the applications and
-every user except the administrator running it, then the tenant resource and `rg-fakesurveygenerator-dev-identity`:
+To delete the tenant, run `teardown` before `scripts/teardown.cs`. It deletes the user flows, the applications,
+every user except the administrator running it and the Graph Command Line Tools service principal, then the tenant
+resource and `rg-fakesurveygenerator-dev-identity`:
 
 ```
 dotnet scripts/external-id.cs -- teardown --subscription <subscription-id>

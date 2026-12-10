@@ -243,6 +243,11 @@ Date: 2026-12-10. People sign in to `dev` through a Microsoft Entra External ID 
 5. The Azure CLI's Microsoft Graph token lacks the user-flow and identity-provider permissions. The script asks for its own device-code token, which means one sign-in per run.
 6. A password user created with an address on the reserved `example.com` domain couldn't sign in (`AADSTS5000224`, `NotAllowedTenantBlockedTenantFraud`). The same kind of user on the tenant's own `onmicrosoft.com` domain signs in normally.
 7. In the embedded preview browser, External ID's sign-in page sometimes reported "issue looking up your account" while the server confirmed the account existed, and the first sign-up attempt failed with `AADSTS90100`. Retrying got through each time. Neither failure appeared in the tenant's sign-in log.
+8. Deleting the tenant failed with `ActiveServicePrincipal` until the Microsoft Graph Command Line Tools service principal, created by the setup script's consent, was deleted. The built-in Microsoft service principals don't block it. `teardown` now deletes it (experiment ADR 0015).
+
+## Teardown
+
+On the same day, after the checks passed: `scripts/external-id.cs teardown` emptied the tenant. Its tenant deletion first failed on friction item 8; with that service principal removed, the tenant and `rg-fakesurveygenerator-dev-identity` were deleted. `scripts/teardown.cs` then deleted the container apps and jobs, the Container Apps environment, the workforce API registration and `rg-fakesurveygenerator-dev` with its budget, and purged the Key Vault. The workforce UI and docs registrations and the workforce test user were deleted earlier, once External ID sign-in worked. The subscription now holds only the resource groups it had before the experiment.
 
 ## Not covered by this milestone
 
