@@ -12,7 +12,7 @@ run() {
   shift
   printf '%-34s' "$name"
   if "$@" >"$logs/$name.log" 2>&1; then
-    echo "ok   $(grep -hoE 'succeeded: [0-9]+|Tests +[0-9]+ passed[^)]*\)|Comment lint passed.*|API contracts match.*|SQL after the smoke.*' "$logs/$name.log" | tail -1)"
+    echo "ok   $(grep -hoE 'succeeded: [0-9]+|Tests +[0-9]+ passed[^)]*\)|Comment lint passed.*|API contracts match.*|SQL after the smoke.*|API image .*' "$logs/$name.log" | tail -1)"
   else
     echo "FAIL (log: $logs/$name.log)"
     tail -40 "$logs/$name.log"
@@ -35,6 +35,19 @@ ui() {
   (cd src/client/ui && "$@")
 }
 
+api_image() {
+  dotnet aspire do build-api --apphost src/Hosts/FakeSurveyGenerator.AppHost/FakeSurveyGenerator.AppHost.csproj \
+    --environment dev --non-interactive --nologo
+  local platform container files
+  platform="$(docker image inspect api:latest --format '{{.Os}}/{{.Architecture}}')"
+  container="$(docker create --platform "$platform" api:latest)"
+  files="$(docker cp "$container:/app/wwwroot" - | tar -t)"
+  docker rm "$container" >/dev/null
+  grep -qx 'wwwroot/index.html' <<<"$files"
+  grep -qE '^wwwroot/assets/index-.+\.js$' <<<"$files"
+  echo "API image $platform serves the UI from /app/wwwroot ($(grep -c . <<<"$files") entries)"
+}
+
 echo "Docker: $(docker info --format '{{.Architecture}}')   logs: $logs"
 run comment-lint comment_lint
 run dotnet-restore bash -c "dotnet tool restore --disable-parallel && dotnet restore FakeSurveyGenerator.slnx"
@@ -51,4 +64,5 @@ run ui-build ui env VITE_APP_VERSION=experiment-verify npm run build
 run ui-chromium-install ui npx playwright install chromium
 run ui-tests ui npx vitest --run
 run browser-smoke dotnet run --project tests/FakeSurveyGenerator.BrowserSmoke --no-build -- src/client/ui
+run api-image api_image
 echo "All checks passed."

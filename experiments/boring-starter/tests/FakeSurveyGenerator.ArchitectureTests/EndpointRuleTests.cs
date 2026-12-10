@@ -128,7 +128,8 @@ public sealed class EndpointRuleTests
     private static IEnumerable<RouteEndpoint> ApiEndpoints() =>
         Endpoints().Where(endpoint => !IsHealth(endpoint)
                                       && !endpoint.RoutePattern.RawText!.StartsWith("/openapi", StringComparison.Ordinal)
-                                      && !endpoint.RoutePattern.RawText.StartsWith("/scalar", StringComparison.Ordinal));
+                                      && !endpoint.RoutePattern.RawText.StartsWith("/scalar", StringComparison.Ordinal)
+                                      && endpoint.RoutePattern.RawText != "/client-config.json");
 
     private static bool IsHealth(RouteEndpoint endpoint) => endpoint.RoutePattern.RawText!.StartsWith("/health", StringComparison.Ordinal);
 

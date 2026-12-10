@@ -7,6 +7,7 @@ param environmentName string
 @description('JSON array of the API\'s oauth2PermissionScopes (entra.bicep\'s scopes output).')
 param scopes string
 param docsClientId string
+param uiClientId string
 
 var apiUniqueName = '${appName}-api-${environmentName}'
 var scopeList = json(scopes)
@@ -20,6 +21,10 @@ resource api 'Microsoft.Graph/applications@v1.0' = {
     preAuthorizedApplications: [
       {
         appId: docsClientId
+        delegatedPermissionIds: [for s in scopeList: s.id]
+      }
+      {
+        appId: uiClientId
         delegatedPermissionIds: [for s in scopeList: s.id]
       }
     ]

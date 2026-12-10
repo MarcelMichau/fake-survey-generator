@@ -1,0 +1,7 @@
+# Tell the browser how to sign in at runtime
+
+One UI build runs in every environment. Before rendering, the UI reads `GET /client-config.json` from the API host. It returns either `{ identityMode: "devToken" }` or `{ identityMode: "msal", msal: { clientId, authority, scopes } }`, built from `Client:Identity`. In Azure the AppHost sets those values from `entra.bicep`'s outputs: the UI app registration's client ID, `https://login.microsoftonline.com/<tenant>`, and `<identifierUri>/Surveys.Read` and `Surveys.Write`. Locally and in tests the section is empty, so the UI keeps using development tokens.
+
+Baking `VITE_*` values in at build time would tie the container image to one environment and one tenant. With runtime config, Entra External ID needs only different server settings, not a new UI build. The response holds only public client values, never secrets, so it is anonymous. Startup validation fails if only one of `ClientId` and `Authority` is set.
+
+The file is part of hosting the UI, not part of the API, so it is served next to the static files rather than under `/v1`. That leaves the starter's rule 8 (every API endpoint declares a permission) as strict as before. The architecture test exempts this one path by name, next to `/health`, `/openapi` and `/scalar`. It stays out of the OpenAPI document, so the UI declares its two-case type itself. The Vite dev server proxies the path to the API, like `/v1`. `ClientConfigTests` covers both modes.

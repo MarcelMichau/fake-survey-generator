@@ -220,3 +220,44 @@ validation errors (never the value).
 1. Find the setting in the warning log, or in the metric's `options.type` dimension.
 2. Look up its allowed values in the table above.
 3. Correct the value in App Configuration. Within about 30 seconds the app applies it and the rejections stop.
+
+## Deploy dev from a workstation
+
+Until the experiment has CI, `dev` is deployed by a person signed in with the Azure CLI who can create resources and
+role assignments in the subscription and app registrations in the tenant. In bash, from the experiment root:
+
+```
+export Azure__SubscriptionId=<subscription-id> Azure__TenantId=<tenant-id>
+export Azure__Location=southafricanorth Azure__ResourceGroup=rg-fakesurveygenerator-dev
+export Parameters__dev_allowed_ips=<your-public-ipv4>/32
+export Parameters__alert_emails=<address>
+export Parameters__foundry_developer_principal_id=$(az ad signed-in-user show --query id -o tsv)
+dotnet aspire deploy --apphost src/Hosts/FakeSurveyGenerator.AppHost/FakeSurveyGenerator.AppHost.csproj --environment dev
+```
+
+`az ad signed-in-user show` must run against the deployment tenant. `dev_allowed_ips` is a comma-separated list of
+CIDR ranges allowed through the API's ingress. Nobody else can open the UI or call the API from outside the
+environment. The deploy builds the API image with the UI in `wwwroot`, provisions Foundry and the Entra app
+registrations, runs the migration job and rolls out the apps.
+
+For local analysis against the same Foundry deployment, put its endpoint in the API's user secrets:
+
+```
+dotnet user-secrets --project src/Hosts/FakeSurveyGenerator.Api set SurveyAnalysis:Endpoint https://<foundry>.services.ai.azure.com/
+dotnet user-secrets --project src/Hosts/FakeSurveyGenerator.Api set SurveyAnalysis:Deployment decision-1-1
+```
+
+## Cost budget
+
+`dev` has a monthly budget of USD 75 on its resource group, emailing at 80% of actual and 100% of forecast spend.
+Budgets are billing guardrails, not part of the application, so the AppHost doesn't own them. Create it once after the
+first deploy (`--start-date` is the first day of the current month):
+
+```
+az consumption budget create --subscription <subscription-id> --resource-group rg-fakesurveygenerator-dev \
+  --budget-name fakesurveygenerator-dev-monthly --category cost --amount 75 --time-grain monthly \
+  --start-date <yyyy-mm-01> --end-date 2027-12-31
+```
+
+Then add the alert recipients under Cost Management > Budgets in the portal. The CLI can't set notifications.
+Deleting the resource group with `scripts/teardown.cs` deletes the budget too.

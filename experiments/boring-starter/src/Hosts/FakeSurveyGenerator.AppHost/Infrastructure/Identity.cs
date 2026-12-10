@@ -43,7 +43,8 @@ internal static class Identity
             .WithParameter("appName", s_applicationName)
             .WithParameter("environmentName", environmentName)
             .WithParameter("scopes", entra.GetOutput("scopes"))
-            .WithParameter("docsClientId", entra.GetOutput("docsClientId"));
+            .WithParameter("docsClientId", entra.GetOutput("docsClientId"))
+            .WithParameter("uiClientId", entra.GetOutput("uiClientId"));
 
         return new EntraRegistrations(entra, preAuthorization);
     }

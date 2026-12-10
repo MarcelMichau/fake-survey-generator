@@ -19,6 +19,8 @@ app.UseRequestTimeouts();
 app.MapHealthEndpoints();
 app.MapApiDocs();
 
+app.MapClientConfig();
+
 var api = app.MapApi();
 
 foreach (var module in ModuleCatalog.All)

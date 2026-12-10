@@ -4,6 +4,7 @@ using Aspire.Hosting.Azure.AppContainers;
 using Azure.Provisioning;
 using Azure.Provisioning.AppConfiguration;
 using Azure.Provisioning.AppContainers;
+using Azure.Provisioning.CognitiveServices;
 using Azure.Provisioning.Expressions;
 using Azure.Provisioning.KeyVault;
 using Azure.Provisioning.ServiceBus;
@@ -11,6 +12,7 @@ using Microsoft.Extensions.Hosting;
 using FakeSurveyGenerator.Modularity.Persistence;
 using FakeSurveyGenerator.Modules;
 using FakeSurveyGenerator.Platform.Jobs;
+using FakeSurveyGenerator.Surveys.Contracts;
 
 namespace FakeSurveyGenerator.AppHost.Infrastructure;
 
@@ -21,6 +23,7 @@ internal sealed record AppDependencies(
     Telemetry Telemetry,
     EntraRegistrations? Entra)
 {
+    public SurveyAnalysisModel? Analysis { get; init; }
 }
 
 internal static class Compute
@@ -90,13 +93,23 @@ internal static class Compute
             .WithEnvironment("DOTNET_ENVIRONMENT", profile.AppEnvironment)
             .WithSharedSettings(sharedSettings);
 
+        var ui = builder.AddViteApp("ui", "../../client/ui")
+            .WithDockerfileBaseImage(buildImage: "--platform=$BUILDPLATFORM node:24-slim");
+        if (builder.ExecutionContext.IsPublishMode)
+        {
+            ui.Resource.Annotations.OfType<DockerfileBuilderCallbackAnnotation>().Single().AddCallback(context =>
+            {
+                context.Builder.From("scratch").CopyFrom("0", "/app/dist", "/app/dist");
+                return Task.CompletedTask;
+            });
+        }
+
         if (!profile.IsAzure)
         {
             api.WithReference(database);
             worker.WithReference(database);
             smokeTest.WithReference(api).WaitFor(api).WithExplicitStart();
-            builder.AddViteApp("ui", "../../client/ui")
-                .WithReference(api)
+            ui.WithReference(api)
                 .WaitFor(api)
                 .WithHttpHealthCheck();
             builder.AddJobs(jobs, profile, dependencies, migrations, sharedSettings);
@@ -115,7 +128,15 @@ internal static class Compute
             .WithTelemetryPublisher(telemetry, apiIdentity)
             .WithRuntimeDatabase(database)
             .WithReadOnlyConfiguration(configuration)
-            .WithScale(profile.ApiMinReplicas, profile.ApiMaxReplicas);
+            .WithScale(profile.ApiMinReplicas, profile.ApiMaxReplicas)
+            .PublishWithContainerFiles(ui, "wwwroot");
+
+        if (dependencies.Analysis is { } analysis)
+        {
+            api.WithRoleAssignments(analysis.Foundry, CognitiveServicesBuiltInRole.CognitiveServicesUser)
+                .WithEnvironment("SurveyAnalysis__Endpoint", analysis.Foundry.Resource.AIFoundryApiEndpoint)
+                .WithEnvironment("SurveyAnalysis__Deployment", Analysis.DeploymentName);
+        }
 
         worker.WithAzureUserAssignedIdentity(workerIdentity)
             .WithTelemetryPublisher(telemetry, workerIdentity)
@@ -159,6 +180,17 @@ internal static class Compute
                 .WithEnvironment("AzureAd__Audience", registration.GetOutput("audience"))
                 .WithEnvironment("Api__Docs__OAuth__ClientId", registration.GetOutput("docsClientId"))
                 .WithEnvironment("Api__Docs__OAuth__ScopePrefix", registration.GetOutput("identifierUri"));
+
+            if (profile.DocsClient)
+            {
+                string[] scopes = [SurveysPermissions.Read, SurveysPermissions.Write];
+                api.WithEnvironment("Client__Identity__ClientId", registration.GetOutput("uiClientId"))
+                    .WithEnvironment("Client__Identity__Authority", ReferenceExpression.Create($"https://login.microsoftonline.com/{registration.GetOutput("tenantId")}"));
+                for (var i = 0; i < scopes.Length; i++)
+                {
+                    api.WithEnvironment($"Client__Identity__Scopes__{i}", ReferenceExpression.Create($"{registration.GetOutput("identifierUri")}/{scopes[i]}"));
+                }
+            }
         }
 
         if (!profile.InternalEnvironment)

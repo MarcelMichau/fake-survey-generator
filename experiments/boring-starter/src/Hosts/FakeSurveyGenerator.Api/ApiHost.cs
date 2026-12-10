@@ -15,6 +15,7 @@ internal static class ApiHost
         builder.AddApiPlatform();
         builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
         builder.Services.AddOutboxMessaging(ModuleCatalog.Messaging);
+        builder.AddClientConfig();
 
         foreach (var module in ModuleCatalog.All)
         {

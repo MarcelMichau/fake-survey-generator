@@ -11,16 +11,18 @@ application and its pipeline are unchanged.
 - Verify everything locally (Docker, .NET 11, Node.js 24, Python 3; x64 or ARM64): `scripts/verify.sh`
 - Results, behavior differences and template friction: [docs/parity-report.md](docs/parity-report.md)
 - Decisions specific to the experiment: [docs/adr](docs/adr)
+- Deploy `dev` from a workstation and its cost budget: [docs/runbooks.md](docs/runbooks.md#deploy-dev-from-a-workstation)
 
-To use the UI locally, run `dotnet aspire run` and open the `ui` resource. Then sign in by pasting a development
-token:
+To use the UI locally, run `dotnet aspire run` and open the `ui` resource. The UI asks the API how to sign in
+(`/client-config.json`): locally that's a pasted development token, and in Azure it's Entra ID with MSAL.
 
 ```
 dotnet scripts/dev-token.cs -- --scope Surveys.Read --scope Surveys.Write --name "Ada" --email ada@example.test
 ```
 
-Survey analysis needs `SurveyAnalysis:Endpoint` (a Foundry resource) and an Azure developer credential. Without it,
-analysis returns 503 and creating surveys still works.
+Survey analysis needs `SurveyAnalysis:Endpoint` (a Foundry resource, in the API project's user secrets) and an Azure
+developer credential. Without it, analysis returns 503 and creating surveys still works. The Azure environments provision
+their own Foundry resource with a `decision-1-1` deployment.
 
 After an API change, accept the OpenAPI snapshot (below) and regenerate the UI types with `npm run generate:api` in
 `src/client/ui`. `npm run check:api` fails when they drift.

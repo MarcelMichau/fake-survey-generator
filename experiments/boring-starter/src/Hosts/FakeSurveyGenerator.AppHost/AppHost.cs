@@ -13,8 +13,11 @@ var database = builder.AddData(profile, network);
 var serviceBus = builder.AddMessaging(profile, network, ModuleCatalog.Messaging);
 var configuration = builder.AddConfiguration(profile, network);
 
+var analysis = builder.AddSurveyAnalysis(profile);
+
 builder.AddCompute(profile, new AppDependencies(database, serviceBus, configuration, telemetry, entra)
 {
+    Analysis = analysis,
 });
 
 if (configuration is { AppConfiguration: { } appConfiguration, KeyVault: { } keyVault })

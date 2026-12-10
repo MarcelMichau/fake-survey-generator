@@ -14,6 +14,7 @@ param containerAppsDomain string = ''
 
 var apiUniqueName = '${appName}-api-${environmentName}'
 var docsUniqueName = '${appName}-docs-${environmentName}'
+var uiUniqueName = '${appName}-ui-${environmentName}'
 var deployDocsClient = !empty(apiAppName)
 var permissionList = json(permissions)
 
@@ -46,6 +47,14 @@ resource api 'Microsoft.Graph/applications@v1.0' = {
     oauth2PermissionScopes: scopes
   }
   appRoles: appRoles
+  optionalClaims: {
+    accessToken: [
+      {
+        name: 'email'
+        essential: false
+      }
+    ]
+  }
 }
 
 resource apiPrincipal 'Microsoft.Graph/servicePrincipals@v1.0' = {
@@ -65,10 +74,24 @@ resource docsPrincipal 'Microsoft.Graph/servicePrincipals@v1.0' = if (deployDocs
   appId: docs!.appId
 }
 
+resource ui 'Microsoft.Graph/applications@v1.0' = if (deployDocsClient) {
+  uniqueName: uiUniqueName
+  displayName: '${appName} UI (${environmentName})'
+  signInAudience: 'AzureADMyOrg'
+  spa: {
+    redirectUris: ['https://${apiAppName}.${containerAppsDomain}/']
+  }
+}
+
+resource uiPrincipal 'Microsoft.Graph/servicePrincipals@v1.0' = if (deployDocsClient) {
+  appId: ui!.appId
+}
+
 output tenantId string = tenant().tenantId
 output apiClientId string = api.appId
 output audience string = api.appId
 output identifierUri string = 'api://${apiUniqueName}'
 output scopes string = string(scopes)
 output docsClientId string = deployDocsClient ? docs!.appId : ''
+output uiClientId string = deployDocsClient ? ui!.appId : ''
 output location string = location
