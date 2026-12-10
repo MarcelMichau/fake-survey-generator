@@ -251,13 +251,18 @@ dotnet user-secrets --project src/Hosts/FakeSurveyGenerator.Api set SurveyAnalys
 
 `dev` has a monthly budget of USD 75 on its resource group, emailing at 80% of actual and 100% of forecast spend.
 Budgets are billing guardrails, not part of the application, so the AppHost doesn't own them. Create it once after the
-first deploy (`--start-date` is the first day of the current month):
+first deploy. `az consumption budget create` can't set notifications, so call the Budgets API directly, with
+`startDate` set to the first day of the current month:
 
 ```
-az consumption budget create --subscription <subscription-id> --resource-group rg-fakesurveygenerator-dev \
-  --budget-name fakesurveygenerator-dev-monthly --category cost --amount 75 --time-grain monthly \
-  --start-date <yyyy-mm-01> --end-date 2027-12-31
+cat > budget.json <<'JSON'
+{ "properties": { "category": "Cost", "amount": 75, "timeGrain": "Monthly",
+  "timePeriod": { "startDate": "<yyyy-mm-01>T00:00:00Z", "endDate": "2027-12-31T00:00:00Z" },
+  "notifications": {
+    "actual80": { "enabled": true, "operator": "GreaterThanOrEqualTo", "threshold": 80, "thresholdType": "Actual", "contactEmails": ["<address>"] },
+    "forecast100": { "enabled": true, "operator": "GreaterThanOrEqualTo", "threshold": 100, "thresholdType": "Forecasted", "contactEmails": ["<address>"] } } } }
+JSON
+az rest --method put --body @budget.json --url "https://management.azure.com/subscriptions/<subscription-id>/resourceGroups/rg-fakesurveygenerator-dev/providers/Microsoft.Consumption/budgets/fakesurveygenerator-dev-monthly?api-version=2023-05-01"
 ```
 
-Then add the alert recipients under Cost Management > Budgets in the portal. The CLI can't set notifications.
 Deleting the resource group with `scripts/teardown.cs` deletes the budget too.

@@ -145,3 +145,61 @@ Starter files changed outside the module: `ApiHost.cs` and `Program.cs` (number 
 - Importing existing data. Integer IDs make it possible, but the schema differs: `surveys.Surveys` and friends replace `Survey.Survey`, and `CreatedBy`/`ModifiedBy` columns are gone.
 - Live Foundry latency and permissions.
 - Redis detail caching, existing `/api` consumers, user lookup and registration status, and the API version footer.
+
+# Milestone 2: isolated Azure dev deployment
+
+Date: 2026-12-10. The `dev` environment runs in its own resource group, `rg-fakesurveygenerator-dev`, in South Africa North, on a separate Visual Studio subscription and Entra tenant from FSG's. It was deployed from an ARM64 workstation with `dotnet aspire deploy --environment dev` (runbook: "Deploy dev from a workstation"). FSG's resources, pipeline and DNS are untouched.
+
+## What runs
+
+| Piece | Choice |
+| --- | --- |
+| Entry point | The API container app's default `*.azurecontainerapps.io` domain, external ingress restricted to an IP allow list (`dev_allowed_ips`) |
+| UI | Copied into the API image's `wwwroot` at publish time (experiment ADR 0011), same origin as the API |
+| Sign-in | MSAL against workforce Entra, through a separate UI SPA registration that holds only the survey scopes (experiment ADRs 0007 and 0008) |
+| Analysis | Its own Foundry resource with `Microsoft-Decision-1.1` on Global Standard, Entra-only auth, from the AppHost (experiment ADRs 0009 and 0010) |
+| Data and messaging | The starter's defaults: serverless Azure SQL behind a private endpoint, Service Bus, App Configuration, Key Vault, Log Analytics, alerts, dashboard and the 5-minute smoke-test job |
+| Cache | None (Redis waits for the remaining-parity milestone) |
+| Cost guardrail | USD 75 monthly budget on the resource group (runbook: "Cost budget") |
+
+The first successful deploy ran 99 steps in 10m 7s, of which provisioning SQL took 3m 22s and building the API image 2m 16s. A redeploy with UI and Entra changes took 3m 43s. After it reported success, the old revision kept answering for a few minutes until it finished deprovisioning, so a post-deploy check can briefly see the previous UI.
+
+## Verification in Azure
+
+| Check | Result |
+| --- | --- |
+| `aspire deploy` | Succeeded on the second attempt; the first failed before touching Azure on an invalid parameter name |
+| Migration job, smoke-test job | Succeeded; the smoke test passes every 5 minutes |
+| Anonymous probes | `/health/ready` 200 (23s on a cold start, since the API scales to zero), `/` 200 with the UI, `/client-config.json` in MSAL mode, `/v1/surveys` 401 |
+| Browser walkthrough (your account) | MSAL sign-in, registration 201, live analysis with three warnings including the rigging advisory, acknowledgement, create, detail (Vim 20, Emacs 0, 10 unassigned), My Surveys with the winning option, conditional delete from the list |
+| Second user (`fsg-experiment-user2`) | Empty list; "does not exist" for the first user's survey; `GET` and `DELETE` of that survey return 404 `survey.not-found`; sign-out through Entra's logout endpoint |
+| `scripts/check-deployed.py` with a delegated token | Registration from claims, 10 live analyses, create, idempotent replay (`Idempotency-Replayed: true`, same survey), list, stale `If-Match` 412, conditional delete 204, then 404 |
+| `SurveyCreatedV1` on Service Bus | One `send surveys` span from the Worker's outbox relay, linked to the original create request; the replayed create sent nothing |
+| Live analysis latency | API-side Foundry calls (10): p50 223 ms, max 1.55 s. End-to-end through the API: p50 0.29 s, max 3.13 s, where the first call included a 1.25 s managed-identity token fetch. The 55 s attempt timeout and 58 s endpoint deadline leave ample headroom |
+
+Decision-1.1 returned the same response shape as Decision-1, and the ported thresholds produced the expected warnings for the rigged editor survey. Nothing was retuned.
+
+## Template friction found
+
+1. The UI's build-only image is built for the target platform (`linux/amd64`) like any other image. On an ARM64 workstation without emulation the generated Node build stage can't run, and Aspire's layering build can't consume an arm64 UI image. Running the build stage on `$BUILDPLATFORM` and adding a `scratch` stage fixed it (experiment ADR 0011). Both changes go through Aspire's generated-Dockerfile hooks, and the extra stage only exists in publish mode.
+2. Workforce access tokens carry no `email` without an optional claim on the API registration (experiment ADR 0008).
+3. `entra-preauth.bicep` pre-authorizes a client for every API scope. Entra then puts every pre-authorized scope in the token, so the UI's tokens carried `Surveys.Audit.Read` until the UI was limited to the survey scopes.
+4. The starter's rule that every endpoint declares a permission has no place for a public, browser-bootstrap file. `/client-config.json` sits outside `/v1` with a named exemption (experiment ADR 0007).
+5. Aspire's Foundry integration is preview-only. It adds an Agents capability host by default, its model catalog lacks Decision-1.1, and it brings about 275 lock-file lines of unrelated packages into the AppHost (experiment ADR 0009).
+6. Aspire parameter names allow only letters, digits and hyphens, so a `Parameters:snake_case` setting needs `AddParameterFromConfiguration`. This only surfaced at deploy time, because `aspire publish` without the setting skips the parameter.
+7. `aspire do --list-steps` fails on the starter's custom migration step, which depends on a step registered by lifecycle callbacks that listing doesn't run.
+8. The workstation's global `aspire` CLI (13.6.1) is older than the repository's pinned tool (17.0.0). Scripts and docs now use `dotnet aspire`.
+9. `bootstrap.cs` didn't know the name of the Cognitive Services User role and printed its GUID.
+10. The containerised UI build had no `VITE_APP_VERSION`, so the title showed the placeholder. The Vite config now falls back to `package.json`'s version.
+11. A workstation deploy needs one resource provider registered by hand (`Microsoft.Dashboard`). `bootstrap.cs` would have done it.
+12. New tenant members must register MFA under security defaults before they can sign in, and the registration page fails in an incognito profile.
+
+## What CI would need
+
+`scripts/bootstrap.cs --what-if` for `dev` plans: the 15 resource providers, a deploy identity `id-fakesurveygenerator-dev-deploy` with a federated credential for the CI system's OIDC subject, Contributor plus Role Based Access Control Administrator limited to the 8 roles the AppHost grants (now including Cognitive Services User), Microsoft Graph `Application.ReadWrite.OwnedBy` granted by an admin, and the deploy variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` and `Azure__*`. The alert address, allow list and Foundry developer principal would become environment variables.
+
+## Not covered by this milestone
+
+- Observed daily cost: Cost Management had no data on the day of the deploy. Read it from Cost Management > Cost analysis for `rg-fakesurveygenerator-dev` after a full day.
+- Public hosting, a custom domain and Entra External ID (next milestone).
+- CI deploys, data import, Redis and the remaining parity items.
