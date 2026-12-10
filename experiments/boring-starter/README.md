@@ -10,6 +10,7 @@ application and its pipeline are unchanged.
 
 - Verify everything locally (Docker, .NET 11, Node.js 24, Python 3; x64 or ARM64): `scripts/verify.sh`
 - Results, behavior differences and template friction: [docs/parity-report.md](docs/parity-report.md)
+- What the experiment concluded about the template: [docs/retrospective.md](docs/retrospective.md)
 - Decisions specific to the experiment: [docs/adr](docs/adr)
 - Deploy `dev` from a workstation, its External ID tenant and its cost budget: [docs/runbooks.md](docs/runbooks.md#deploy-dev-from-a-workstation)
 
