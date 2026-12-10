@@ -28,6 +28,9 @@ public sealed class ApiDocsOAuthOptions
     public string? ClientId { get; set; }
 
     public string? ScopePrefix { get; set; }
+
+    [Url]
+    public string? Authority { get; set; }
 }
 
 public sealed class ApiRateLimitOptions

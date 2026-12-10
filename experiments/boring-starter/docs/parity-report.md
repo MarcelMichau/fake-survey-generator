@@ -82,7 +82,7 @@ SystemOne answers come from a deterministic fixture, and every caller uses test 
 | Create | no idempotency; each POST makes a survey | `Idempotency-Key` required. The UI reuses the key after a failed attempt and rotates it after success or an edit, so "create again" still makes a new survey |
 | Delete | unconditional | `If-Match` required (428 without, 412 when stale). List rows carry `eTag`, and detail and create return it as a header |
 | Registration profile | OAuth UserInfo lookup | `name` and `email` token claims; the request has no body |
-| Identity | Auth0 | `useIdentity()` seam backed by a dev token locally. Entra External ID is a later milestone |
+| Identity | Auth0 | `useIdentity()` seam backed by a dev token locally; MSAL with Entra External ID in Azure (milestone 3) |
 | Detail response | includes `ownerId`, `ownerExternalUserId`, `createdBy`, `modifiedBy`, `modifiedOn` | drops the owner fields and created/modified-by. The starter's audit trail records actors and changes, with personal data redacted |
 | Domain events | best-effort post-save handlers (FSG ADR 0001); a log-only notification | `SurveyCreatedV1` written to the outbox in the same transaction. No subscriber, and the notification is retired |
 | Background work | Worker counts surveys every 10 seconds | retired; the starter's Worker runs the outbox relay and platform jobs |
@@ -203,3 +203,49 @@ Decision-1.1 returned the same response shape as Decision-1, and the ported thre
 - Observed daily cost: Cost Management had no data on the day of the deploy. Read it from Cost Management > Cost analysis for `rg-fakesurveygenerator-dev` after a full day.
 - Public hosting, a custom domain and Entra External ID (next milestone).
 - CI deploys, data import, Redis and the remaining parity items.
+
+# Milestone 3: Entra External ID sign-in
+
+Date: 2026-12-10. People sign in to `dev` through a Microsoft Entra External ID tenant of its own, `fsgexpdev<hash>.onmicrosoft.com`, with email and password. External ID is the candidate replacement for FSG's Auth0. Google sign-in, FSG's other Auth0 connection, is left to a later milestone, and so is moving Auth0 users (experiment ADR 0016 records the intended approach). FSG still signs in with Auth0.
+
+## What changed
+
+| Piece | Choice |
+| --- | --- |
+| Tenant | Created from `infra/external-id/` (adapted from FSG draft PR #2879) in `rg-fakesurveygenerator-dev-identity`, country `ZA` in the `Europe` geography, linked to the subscription for billing. Creating it asked for no billing change (experiment ADR 0012) |
+| Tenant configuration | `scripts/external-id.cs`: API, UI and docs registrations, tenant-wide admin consent, an email-and-password sign-up flow that collects a display name, the auditor role, test users and teardown, all through Microsoft Graph (experiment ADR 0015) |
+| UI and API docs | Same MSAL code and Scalar setup, pointed at External ID by runtime config. The workforce UI and docs registrations are deleted |
+| API | Two JWT schemes chosen by issuer: External ID tokens must be delegated, workforce tokens must be app-only, so the smoke job keeps its managed identity (experiment ADR 0013) |
+| Audit trail | Delegated callers need `Surveys.Audit.Read` and the assigned `Surveys.Auditor` role; services keep the `Surveys.Audit.Read.All` app role (experiment ADR 0014) |
+
+## Verification in Azure
+
+| Check | Result |
+| --- | --- |
+| Tenant creation | `what-if` accepted `ZA`/`Europe`; created in a few minutes |
+| Setup script and redeploy | Setup created the three registrations, consent and the sign-up flow; `aspire deploy` succeeded and `/client-config.json` returned the External ID authority |
+| Self-service sign-up | You signed up with an email alias, one-time code, password and display name; registration returned 201 from the token's `name` and `email` |
+| Your UI token | External ID issuer, audience the API, `Surveys.Read Surveys.Write`, the `Surveys.Auditor` role, `email` and `name` |
+| `scripts/check-deployed.py` with your External ID token | Registration from claims, 10 live analyses (p50 0.32 s, max 2.38 s), create, idempotent replay, list, stale `If-Match` 412, conditional delete 204, then 404 |
+| Browser walkthrough (you) | Analysis with three warnings, acknowledgement, create (Vim 20, Emacs 0 of 30), detail, My Surveys, delete from the list, sign-out |
+| Second user (password account created by the script) | Empty list; "does not exist" for your survey; `GET` and `DELETE` of it return 404 `survey.not-found`; sign-out |
+| Audit trail through the docs client | You: 200 with entries. Second user: the docs token carries `Surveys.Audit.Read` from tenant-wide consent but no role, and gets 403. The UI token gets 403 |
+| Scalar | The OpenAPI document's OAuth flow uses the External ID authorize and token endpoints and the three API scopes |
+| Smoke-test job | Succeeds every 5 minutes after the switch, on its workforce app-only token |
+| Local checks | `scripts/verify.sh` passes, including `IssuerSplitTests` and the auditor rule in the authorization matrix (53 SQL integration tests) |
+
+## Template friction found
+
+1. The starter trusts one Entra tenant for every caller. Customer sign-in in an External ID tenant plus managed-identity callers in the workforce tenant needed a second, issuer-routed JWT scheme in `ApiPlatform` (experiment ADR 0013).
+2. Admin consent in External ID is tenant-wide, so a delegated scope can't by itself limit who reads the audit trail. `RequirePermission` gained an optional user role (experiment ADR 0014).
+3. Adding the role check as a separate authorization policy made the endpoint stop enforcing the starter's scope-or-app-role rule: anonymous requests reached the audit trail. The authorization matrix caught it before deployment. The policy now checks authentication, scope and role itself.
+4. The AppHost's Graph Bicep can't reach a second tenant. A tenant-scope deployment there needs Owner at the root, and Graph Bicep can't create user flows, so a script configures the tenant (experiment ADR 0015).
+5. The Azure CLI's Microsoft Graph token lacks the user-flow and identity-provider permissions. The script asks for its own device-code token, which means one sign-in per run.
+6. A password user created with an address on the reserved `example.com` domain couldn't sign in (`AADSTS5000224`, `NotAllowedTenantBlockedTenantFraud`). The same kind of user on the tenant's own `onmicrosoft.com` domain signs in normally.
+7. In the embedded preview browser, External ID's sign-in page sometimes reported "issue looking up your account" while the server confirmed the account existed, and the first sign-up attempt failed with `AADSTS90100`. Retrying got through each time. Neither failure appeared in the tenant's sign-in log.
+
+## Not covered by this milestone
+
+- Google sign-in (a later milestone) and linking existing Auth0 users (the data-import milestone, experiment ADR 0016).
+- Observed daily cost: Cost Management was still rate-limited and lagging on teardown day. Cost history remains readable in Cost analysis for both resource groups afterwards.
+- MFA, custom branding and a custom domain.

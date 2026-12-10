@@ -1,0 +1,7 @@
+# Give dev its own External ID tenant
+
+Customers sign in through a Microsoft Entra External ID tenant, not the workforce tenant that holds the subscription. `dev` gets a tenant of its own, created from `infra/external-id/` and deleted at teardown. A production tenant belongs to the milestone that moves FSG off Auth0, so nothing tried here has to survive into production.
+
+The templates are adapted from FSG's draft PR #2879. They create `Microsoft.AzureActiveDirectory/ciamDirectories@2023-05-17-preview` with the `Base`/`A0` SKU and the full `<prefix>.onmicrosoft.com` resource name, both of which Azure preflight requires. The resource lives in `rg-fakesurveygenerator-dev-identity`, apart from the app's resource group, so `aspire deploy` and `teardown.cs` can never create or delete a directory by accident. The resource also links the tenant to the subscription for billing. The first 50,000 monthly active users are free, and creating it on the Visual Studio Professional subscription asked for no payment method, spending-limit change or offer change.
+
+The country is South Africa (`ZA`) in the `Europe` geography, the only one that accepts it. Entra stores the directory in its Europe, Middle East and Africa core store, in European datacenters, while the app runs in South Africa North. The country can't change after creation. Only a signed-in user can create the resource; a managed identity can't, so CI couldn't create tenants.

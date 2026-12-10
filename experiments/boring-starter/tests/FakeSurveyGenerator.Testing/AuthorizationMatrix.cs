@@ -31,14 +31,22 @@ public static class AuthorizationMatrix
 
             using var anonymous = api.CreateClient();
             using var unauthorized = api.CreateUserClient("Unrelated.Permission");
-            using var user = api.CreateUserClient(permission!.Scope);
+            using var user = permission!.UserRole is { } role
+                ? api.CreateUserClientWithRoles(ApiFactory.NewObjectId(), [role], permission.Scope)
+                : api.CreateUserClient(permission.Scope);
+            using var userWithoutRole = api.CreateUserClient(permission.Scope);
             using var service = api.CreateServiceClient(permission.AppRole);
             using var userWithRole = api.CreateServiceClient(permission.Scope);
 
             await Expect(anonymous, "no token", status => status == HttpStatusCode.Unauthorized);
             await Expect(unauthorized, "token without the permission", status => status == HttpStatusCode.Forbidden);
             await Expect(userWithRole, "app role equal to the scope name", status => status == HttpStatusCode.Forbidden);
-            await Expect(user, $"user with scope {permission.Scope}", status => status is not (HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden));
+            if (permission.UserRole is not null)
+            {
+                await Expect(userWithoutRole, $"user with scope {permission.Scope} but not role {permission.UserRole}", status => status == HttpStatusCode.Forbidden);
+            }
+
+            await Expect(user, $"user with scope {permission.Scope}{(permission.UserRole is null ? "" : $" and role {permission.UserRole}")}", status => status is not (HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden));
             await Expect(service, $"service with app role {permission.AppRole}", status => status is not (HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden));
 
             async Task Expect(HttpClient client, string caller, Func<HttpStatusCode, bool> ok)

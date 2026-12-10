@@ -24,6 +24,8 @@ internal sealed record AppDependencies(
     EntraRegistrations? Entra)
 {
     public SurveyAnalysisModel? Analysis { get; init; }
+
+    public ExternalIdTenant? ExternalId { get; init; }
 }
 
 internal static class Compute
@@ -177,14 +179,18 @@ internal static class Compute
             api.WithEnvironment("AzureAd__Instance", "https://login.microsoftonline.com/")
                 .WithEnvironment("AzureAd__TenantId", registration.GetOutput("tenantId"))
                 .WithEnvironment("AzureAd__ClientId", registration.GetOutput("apiClientId"))
-                .WithEnvironment("AzureAd__Audience", registration.GetOutput("audience"))
-                .WithEnvironment("Api__Docs__OAuth__ClientId", registration.GetOutput("docsClientId"))
-                .WithEnvironment("Api__Docs__OAuth__ScopePrefix", registration.GetOutput("identifierUri"));
+                .WithEnvironment("AzureAd__Audience", registration.GetOutput("audience"));
 
-            if (profile.DocsClient)
+            if (dependencies.ExternalId is { } externalId)
+            {
+                api.WithCustomerIdentity(externalId);
+            }
+            else if (profile.DocsClient)
             {
                 string[] scopes = [SurveysPermissions.Read, SurveysPermissions.Write];
-                api.WithEnvironment("Client__Identity__ClientId", registration.GetOutput("uiClientId"))
+                api.WithEnvironment("Api__Docs__OAuth__ClientId", registration.GetOutput("docsClientId"))
+                    .WithEnvironment("Api__Docs__OAuth__ScopePrefix", registration.GetOutput("identifierUri"))
+                    .WithEnvironment("Client__Identity__ClientId", registration.GetOutput("uiClientId"))
                     .WithEnvironment("Client__Identity__Authority", ReferenceExpression.Create($"https://login.microsoftonline.com/{registration.GetOutput("tenantId")}"));
                 for (var i = 0; i < scopes.Length; i++)
                 {

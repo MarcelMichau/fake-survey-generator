@@ -14,7 +14,7 @@ internal static class Identity
     public const string ApiName = "api";
 
     public static EntraRegistrations? AddIdentity(
-        this IDistributedApplicationBuilder builder, EnvironmentProfile profile, IResourceBuilder<AzureContainerAppEnvironmentResource>? containerApps)
+        this IDistributedApplicationBuilder builder, EnvironmentProfile profile, IResourceBuilder<AzureContainerAppEnvironmentResource>? containerApps, bool workforceSignIn = true)
     {
         ArgumentNullException.ThrowIfNull(profile);
         if (!profile.IsAzure || containerApps is null)
@@ -31,7 +31,7 @@ internal static class Identity
             .WithParameter("environmentName", environmentName)
             .WithParameter("permissions", permissions);
 
-        if (!profile.DocsClient)
+        if (!profile.DocsClient || !workforceSignIn)
         {
             return new EntraRegistrations(entra, null);
         }

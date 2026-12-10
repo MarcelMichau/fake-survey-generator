@@ -23,7 +23,7 @@ public sealed class AuditAndAuthorizationTests
     [TestMethod]
     public async Task GetAudit_AuditPermission_ReturnsAPage()
     {
-        using var auditor = SurveysApi.Api.CreateUserClient(SurveysPermissions.AuditRead);
+        using var auditor = SurveysApi.Api.CreateUserClientWithRoles(ApiFactory.NewObjectId(), [SurveysPermissions.Auditor], SurveysPermissions.AuditRead);
 
         using var response = await auditor.GetAsync(new Uri($"/v1/surveys/audit?entityId={Guid.NewGuid()}", UriKind.Relative), Ct);
 
@@ -44,12 +44,32 @@ public sealed class AuditAndAuthorizationTests
     }
 
     [TestMethod]
+    public async Task GetAudit_AuditScopeWithoutTheAuditorRole_Returns403()
+    {
+        using var user = SurveysApi.Api.CreateUserClient(SurveysPermissions.AuditRead);
+
+        using var response = await user.GetAsync(new Uri("/v1/surveys/audit", UriKind.Relative), Ct);
+
+        await HttpAssert.ProblemAsync(HttpStatusCode.Forbidden, code: null, response);
+    }
+
+    [TestMethod]
+    public async Task GetAudit_ServiceWithTheAuditAppRole_NeedsNoUserRole()
+    {
+        using var service = SurveysApi.Api.CreateServiceClient(Modularity.Permissions.AppRoleFor(SurveysPermissions.AuditRead));
+
+        using var response = await service.GetAsync(new Uri($"/v1/surveys/audit?entityId={Guid.NewGuid()}", UriKind.Relative), Ct);
+
+        await HttpAssert.StatusAsync(HttpStatusCode.OK, response);
+    }
+
+    [TestMethod]
     [DataRow("limit=0", "limit")]
     [DataRow("limit=101", "limit")]
     [DataRow("cursor=not-a-cursor", "cursor")]
     public async Task GetAudit_BadPaging_Returns400WithTheField(string query, string field)
     {
-        using var auditor = SurveysApi.Api.CreateUserClient(SurveysPermissions.AuditRead);
+        using var auditor = SurveysApi.Api.CreateUserClientWithRoles(ApiFactory.NewObjectId(), [SurveysPermissions.Auditor], SurveysPermissions.AuditRead);
 
         using var response = await auditor.GetAsync(new Uri($"/v1/surveys/audit?{query}", UriKind.Relative), Ct);
 

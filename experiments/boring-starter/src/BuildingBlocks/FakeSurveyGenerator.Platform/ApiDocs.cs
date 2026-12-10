@@ -22,13 +22,24 @@ internal sealed record EntraDocsSignIn(Uri AuthorizationUrl, Uri TokenUrl, strin
     {
         var configuration = services.GetRequiredService<IConfiguration>();
         var oauth = services.GetRequiredService<IOptions<ApiOptions>>().Value.Docs.OAuth;
-        var tenant = configuration["AzureAd:TenantId"];
-        if (string.IsNullOrWhiteSpace(oauth.ClientId) || string.IsNullOrWhiteSpace(oauth.ScopePrefix) || string.IsNullOrWhiteSpace(tenant))
+        if (string.IsNullOrWhiteSpace(oauth.ClientId) || string.IsNullOrWhiteSpace(oauth.ScopePrefix))
         {
             return null;
         }
 
-        var authority = $"{(configuration["AzureAd:Instance"] ?? "https://login.microsoftonline.com/").TrimEnd('/')}/{tenant}/oauth2/v2.0";
+        var authority = oauth.Authority;
+        if (string.IsNullOrWhiteSpace(authority))
+        {
+            var tenant = configuration["AzureAd:TenantId"];
+            if (string.IsNullOrWhiteSpace(tenant))
+            {
+                return null;
+            }
+
+            authority = $"{(configuration["AzureAd:Instance"] ?? "https://login.microsoftonline.com/").TrimEnd('/')}/{tenant}";
+        }
+
+        authority = $"{authority.TrimEnd('/')}/oauth2/v2.0";
         return new EntraDocsSignIn(new Uri($"{authority}/authorize"), new Uri($"{authority}/token"), oauth.ClientId, oauth.ScopePrefix);
     }
 }
@@ -58,7 +69,7 @@ internal static class ApiDocTransformers
                 document.Components.SecuritySchemes[OAuthScheme] = new OpenApiSecurityScheme
                 {
                     Type = SecuritySchemeType.OAuth2,
-                    Description = "Sign in with Entra ID (authorization code + PKCE).",
+                    Description = "Sign in with Entra (authorization code + PKCE).",
                     Flows = new OpenApiOAuthFlows
                     {
                         AuthorizationCode = new OpenApiOAuthFlow { AuthorizationUrl = signIn.AuthorizationUrl, TokenUrl = signIn.TokenUrl, Scopes = scopes },

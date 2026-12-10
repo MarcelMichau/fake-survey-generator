@@ -11,10 +11,10 @@ application and its pipeline are unchanged.
 - Verify everything locally (Docker, .NET 11, Node.js 24, Python 3; x64 or ARM64): `scripts/verify.sh`
 - Results, behavior differences and template friction: [docs/parity-report.md](docs/parity-report.md)
 - Decisions specific to the experiment: [docs/adr](docs/adr)
-- Deploy `dev` from a workstation and its cost budget: [docs/runbooks.md](docs/runbooks.md#deploy-dev-from-a-workstation)
+- Deploy `dev` from a workstation, its External ID tenant and its cost budget: [docs/runbooks.md](docs/runbooks.md#deploy-dev-from-a-workstation)
 
 To use the UI locally, run `dotnet aspire run` and open the `ui` resource. The UI asks the API how to sign in
-(`/client-config.json`): locally that's a pasted development token, and in Azure it's Entra ID with MSAL.
+(`/client-config.json`): locally that's a pasted development token, and in Azure it's MSAL against the environment's Entra External ID tenant.
 
 ```
 dotnet scripts/dev-token.cs -- --scope Surveys.Read --scope Surveys.Write --name "Ada" --email ada@example.test

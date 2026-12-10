@@ -14,6 +14,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.Identity.Web;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Scalar.AspNetCore;
 using FakeSurveyGenerator.Modularity;
 using FakeSurveyGenerator.Modularity.Audit;
@@ -28,6 +29,10 @@ namespace FakeSurveyGenerator.Platform;
 public static class ApiPlatform
 {
     public const string PerCallerRateLimitPolicy = "per-caller";
+
+    public const string CustomerScheme = "ExternalId";
+
+    private const string TokenScheme = "Token";
 
     public static readonly ApiVersion V1 = new(1);
 
@@ -167,7 +172,9 @@ public static class ApiPlatform
 
     private static void AddAuthentication(IHostApplicationBuilder builder)
     {
-        var authentication = builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme);
+        var customerIssuer = builder.Configuration[$"Authentication:Schemes:{CustomerScheme}:ValidIssuer"];
+        var splitByIssuer = !string.IsNullOrWhiteSpace(customerIssuer);
+        var authentication = builder.Services.AddAuthentication(splitByIssuer ? TokenScheme : JwtBearerDefaults.AuthenticationScheme);
         if (!string.IsNullOrWhiteSpace(builder.Configuration["AzureAd:ClientId"]))
         {
             authentication.AddMicrosoftIdentityWebApi(builder.Configuration, "AzureAd");
@@ -176,6 +183,48 @@ public static class ApiPlatform
         {
             authentication.AddJwtBearer();
         }
+
+        if (!splitByIssuer)
+        {
+            return;
+        }
+
+        authentication
+            .AddPolicyScheme(TokenScheme, null, options => options.ForwardDefaultSelector = http =>
+                string.Equals(IssuerOf(http.Request), customerIssuer, StringComparison.Ordinal) ? CustomerScheme : JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer(CustomerScheme);
+        builder.Services.PostConfigure<JwtBearerOptions>(CustomerScheme, options =>
+            RequireTokenKind(options, delegated: true, "Customer identity tokens must be delegated user tokens."));
+        builder.Services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+            RequireTokenKind(options, delegated: false, "Workforce tokens are accepted only for services."));
+    }
+
+    private static void RequireTokenKind(JwtBearerOptions options, bool delegated, string failure)
+    {
+        options.Events ??= new JwtBearerEvents();
+        var validated = options.Events.OnTokenValidated;
+        options.Events.OnTokenValidated = async context =>
+        {
+            await validated(context);
+            if (context.Result is null && context.Principal is { } principal && TokenActor.IsDelegated(principal) != delegated)
+            {
+                context.Fail(failure);
+            }
+        };
+    }
+
+    private static string? IssuerOf(HttpRequest request)
+    {
+        var header = request.Headers.Authorization.ToString();
+        const string prefix = "Bearer ";
+        if (!header.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var token = header[prefix.Length..].Trim();
+        var handler = new JsonWebTokenHandler();
+        return handler.CanReadToken(token) ? handler.ReadJsonWebToken(token).Issuer : null;
     }
 
     private static void AddRateLimiting(IServiceCollection services)

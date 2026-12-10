@@ -32,9 +32,15 @@ public static class TokenActor
             return null;
         }
 
-        var isUser = user.HasClaim(c => c.Type is ClaimConstants.Scp or ClaimConstants.Scope);
+        var isUser = IsDelegated(user);
         var clientApp = user.FindFirst("azp")?.Value ?? user.FindFirst("appid")?.Value;
         return new Actor(id, isUser ? ActorType.User : ActorType.Service, clientApp);
+    }
+
+    public static bool IsDelegated(ClaimsPrincipal user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        return user.HasClaim(c => c.Type is ClaimConstants.Scp or ClaimConstants.Scope);
     }
 }
 

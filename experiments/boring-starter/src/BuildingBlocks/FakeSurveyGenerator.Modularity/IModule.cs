@@ -13,6 +13,8 @@ public interface IModule
 
     IReadOnlyList<string> Permissions { get; }
 
+    IReadOnlyList<string> UserRoles => [];
+
     IReadOnlyList<JobDescription> Jobs => [];
 
     void AddApi(IHostApplicationBuilder builder);

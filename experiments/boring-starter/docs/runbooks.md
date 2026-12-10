@@ -232,6 +232,7 @@ export Azure__Location=southafricanorth Azure__ResourceGroup=rg-fakesurveygenera
 export Parameters__dev_allowed_ips=<your-public-ipv4>/32
 export Parameters__alert_emails=<address>
 export Parameters__foundry_developer_principal_id=$(az ad signed-in-user show --query id -o tsv)
+source external-id.env
 dotnet aspire deploy --apphost src/Hosts/FakeSurveyGenerator.AppHost/FakeSurveyGenerator.AppHost.csproj --environment dev
 ```
 
@@ -245,6 +246,41 @@ For local analysis against the same Foundry deployment, put its endpoint in the 
 ```
 dotnet user-secrets --project src/Hosts/FakeSurveyGenerator.Api set SurveyAnalysis:Endpoint https://<foundry>.services.ai.azure.com/
 dotnet user-secrets --project src/Hosts/FakeSurveyGenerator.Api set SurveyAnalysis:Deployment decision-1-1
+```
+
+## External ID tenant
+
+`dev` users sign in through an Entra External ID tenant of its own (experiment ADRs 0012 and 0015). Set it up before
+the deploy that switches sign-in, signed in with the Azure CLI to the subscription's workforce tenant:
+
+```
+dotnet scripts/external-id.cs -- setup --subscription <subscription-id> \
+  --app-origin https://api.<container-apps-domain> --env-file external-id.env
+source external-id.env
+```
+
+The first run creates the tenant from `infra/external-id/`, which can take several minutes. Each run prints a device
+code for a Microsoft Graph sign-in to the External ID tenant. The first time, a tenant administrator consents to
+Microsoft Graph Command Line Tools for the six scopes the script lists. The env file holds the tenant and app IDs as
+`Parameters__external_id_*`; with them set, the deploy points the UI, the API docs and the API at External ID and
+stops creating the workforce UI and docs registrations. Workforce registrations left over from an earlier deploy aren't
+deleted by Bicep: remove them with `az ad app delete` once External ID sign-in works.
+
+To let someone read the audit trail, assign them the auditor role after they have signed up:
+
+```
+dotnet scripts/external-id.cs -- assign-auditor --subscription <subscription-id> --email <their address>
+```
+
+`create-user` adds an email-and-password user without any role, writing the generated password to the file you name.
+Use an address on a real domain or on the tenant's own `<tenant>.onmicrosoft.com` domain: sign-in for a user on the
+reserved `example.com` domain fails with `AADSTS5000224`.
+
+To delete the tenant, run `teardown` before `scripts/teardown.cs`. It deletes the user flows, the applications and
+every user except the administrator running it, then the tenant resource and `rg-fakesurveygenerator-dev-identity`:
+
+```
+dotnet scripts/external-id.cs -- teardown --subscription <subscription-id>
 ```
 
 ## Cost budget
