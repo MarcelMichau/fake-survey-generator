@@ -2,7 +2,7 @@ import { useState } from "react";
 import AuthButton from "./AuthButton";
 
 const navLinks = [
-	{ label: "OpenAPI Docs", href: "/api-docs" },
+	{ label: "OpenAPI Docs", href: "/scalar/" },
 	{ label: "Health Check", href: "/health/ready" },
 	{
 		label: "GitHub Repo",

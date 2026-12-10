@@ -25,7 +25,7 @@ resource api 'Microsoft.Graph/applications@v1.0' = {
       }
       {
         appId: uiClientId
-        delegatedPermissionIds: [for s in scopeList: s.id]
+        delegatedPermissionIds: [for s in filter(scopeList, s => !contains(s.value, '.Audit.')): s.id]
       }
     ]
   }

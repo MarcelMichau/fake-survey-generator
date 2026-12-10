@@ -1,4 +1,8 @@
 import react from "@vitejs/plugin-react";
+import { version } from "./package.json";
+
+process.env.VITE_APP_VERSION ??= version;
+
 import { defineConfig } from "vite";
 
 export default defineConfig({

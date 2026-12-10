@@ -20,7 +20,7 @@ internal static class Analysis
 
     private const int RequestsPerMinute = 100;
 
-    private const string DeveloperPrincipalParameter = "foundry_developer_principal_id";
+    private const string DeveloperPrincipalSetting = "Parameters:foundry_developer_principal_id";
 
     public static SurveyAnalysisModel? AddSurveyAnalysis(this IDistributedApplicationBuilder builder, EnvironmentProfile profile)
     {
@@ -30,9 +30,9 @@ internal static class Analysis
             return null;
         }
 
-        var developerPrincipal = string.IsNullOrWhiteSpace(builder.Configuration[$"Parameters:{DeveloperPrincipalParameter}"])
+        var developerPrincipal = string.IsNullOrWhiteSpace(builder.Configuration[DeveloperPrincipalSetting])
             ? null
-            : builder.AddParameter(DeveloperPrincipalParameter);
+            : builder.AddParameterFromConfiguration("foundry-developer-principal-id", DeveloperPrincipalSetting);
 
         var foundry = builder.AddFoundry("foundry")
             .ConfigureInfrastructure(infra =>

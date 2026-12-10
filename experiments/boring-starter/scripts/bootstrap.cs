@@ -166,6 +166,7 @@ sealed record Plan(string Environment, Guid Subscription, string Location)
         "69566ab7-960f-475b-8e7c-b3118f30c6bd" => "Storage File Data Privileged Contributor",
         "69a216fc-b8fb-44d8-bc22-1f3c2cd27a39" => "Azure Service Bus Data Sender",
         "7f951dda-4ed3-4680-a7ca-43fe172d538d" => "AcrPull",
+        "a97b65f3-24c7-4388-baec-2e87135dc908" => "Cognitive Services User",
         _ => id,
     };
 
