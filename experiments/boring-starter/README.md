@@ -61,19 +61,20 @@ Every API endpoint needs a token. Locally the API trusts development tokens from
 user caller, app roles (a permission plus `.All`) for a service caller, as Entra issues them:
 
 ```
-dotnet scripts/dev-token.cs -- --scope Orders.Read --scope Orders.Write
-dotnet scripts/dev-token.cs -- --role Orders.Read.All --name billing-service
+dotnet scripts/dev-token.cs -- --scope <Module>.Read --scope <Module>.Write
+dotnet scripts/dev-token.cs -- --role <Module>.Read.All --name another-service
 ```
 
 The token is printed on its own line; send it as `Authorization: Bearer <token>`.
 
-Some endpoints also need a user role for user callers, such as `Orders.Auditor` for the audit trail
-(`.RequirePermission(OrdersPermissions.AuditRead, OrdersRoles.Auditor)`): admin consent hands a scope to every user in
-the tenant, so the scope alone doesn't limit who reads it. Services still need only the app role. `--claim` adds other
-claims a feature reads, such as a profile:
+Some endpoints also need a user role for user callers, such as each module's `<Module>.Auditor` for its audit trail
+(`.RequirePermission(<Module>Permissions.AuditRead, <Module>Roles.Auditor)`): admin consent hands a scope to every user in
+the tenant, so the scope alone doesn't limit who reads it. Services still need only the app role, unless the endpoint
+is for users only (`RequirePermission(permission, delegatedOnly: true)`), which refuses services whatever their roles.
+`--claim` adds other claims a feature reads, such as a profile:
 
 ```
-dotnet scripts/dev-token.cs -- --scope Orders.Audit.Read --user-role Orders.Auditor --claim email=dev@example.com
+dotnet scripts/dev-token.cs -- --scope <Module>.Audit.Read --user-role <Module>.Auditor --claim email=dev@example.com
 ```
 
 To accept tokens from a second issuer as well, such as customers from an External ID tenant, add its scheme in the
@@ -210,7 +211,7 @@ the deploy identity has. An admin assigns users to user roles, and services' ide
 
 ```
 api=$(az ad sp list --display-name "<app> API (dev)" --query "[0].id" -o tsv)
-role=$(az ad sp show --id "$api" --query "appRoles[?value=='Orders.Auditor'].id" -o tsv)
+role=$(az ad sp show --id "$api" --query "appRoles[?value=='<Module>.Auditor'].id" -o tsv)
 user=$(az ad user show --id <user@your-tenant> --query id -o tsv)
 az rest --method POST --uri "https://graph.microsoft.com/v1.0/servicePrincipals/$api/appRoleAssignedTo" \
   --body "{\"principalId\":\"$user\",\"resourceId\":\"$api\",\"appRoleId\":\"$role\"}"
@@ -220,7 +221,7 @@ The user gets the role in tokens issued after the assignment.
 
 A client app of your own, such as a UI, is pre-authorized for the scopes it needs so users aren't asked to consent.
 List it per environment in the AppHost's `appsettings.json`. The deploy rejects an app ID that isn't a GUID or a scope no
-module declares. Leave out scopes the client doesn't need, such as `Orders.Audit.Read`: Entra puts every
+module declares. Leave out scopes the client doesn't need, such as `<Module>.Audit.Read`: Entra puts every
 pre-authorized scope in the client's tokens.
 
 ```json
@@ -228,7 +229,7 @@ pre-authorized scope in the client's tokens.
   "Environments": {
     "Prod": {
       "PreAuthorizedClients": [
-        { "AppId": "<client app ID>", "Scopes": [ "Orders.Read", "Orders.Write" ] }
+        { "AppId": "<client app ID>", "Scopes": [ "<Module>.Read", "<Module>.Write" ] }
       ]
     }
   }
@@ -263,6 +264,7 @@ Every script takes `--what-if`, which prints the plan and changes nothing, and `
 ## Template provenance
 
 `.boring.json` records how this repository was generated: the Boring .NET FakeSurveyGenerator template version and commit, the
-name and the switches. Keep it. A future upgrade script will regenerate the old and new template versions with these
+name and the switches. Each module added with `boring-module` has its own record, `src/Modules/<Name>/.boring-module.json`.
+Keep them. A future upgrade script will regenerate the old and new template versions with these
 values and merge the difference into the repository. A repository generated from a template installed from its
 folder, not from a package, records version `0.0.0-source` and no commit.

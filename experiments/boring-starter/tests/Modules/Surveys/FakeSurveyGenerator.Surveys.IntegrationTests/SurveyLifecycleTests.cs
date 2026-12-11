@@ -295,19 +295,16 @@ public sealed class SurveyLifecycleTests
     }
 
     [TestMethod]
-    public async Task ReadsAndDeletes_UnregisteredOrServiceCaller_Return403()
+    public async Task ReadsAndDeletes_UnregisteredCaller_Return403()
     {
         using var stranger = SurveyCaller.New(SurveysApi.Api);
-        using var service = SurveysApi.Api.CreateServiceClient(Modularity.Permissions.AppRoleFor(Contracts.SurveysPermissions.Read));
 
         using var list = await stranger.ListAsync(Ct);
         using var get = await stranger.GetAsync(1, Ct);
         using var delete = await stranger.DeleteAsync(1, "\"AAAAAAAAAAA=\"", Ct);
-        using var serviceList = await service.GetAsync(new Uri("/v1/surveys", UriKind.Relative), Ct);
 
         await HttpAssert.ProblemAsync(HttpStatusCode.Forbidden, "surveys.user-not-registered", list);
         await HttpAssert.ProblemAsync(HttpStatusCode.Forbidden, "surveys.user-not-registered", get);
         await HttpAssert.ProblemAsync(HttpStatusCode.Forbidden, "surveys.user-not-registered", delete);
-        await HttpAssert.ProblemAsync(HttpStatusCode.Forbidden, "surveys.user-required", serviceList);
     }
 }

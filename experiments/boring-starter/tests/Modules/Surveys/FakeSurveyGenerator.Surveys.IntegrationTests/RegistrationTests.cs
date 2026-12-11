@@ -85,18 +85,6 @@ public sealed class RegistrationTests
     }
 
     [TestMethod]
-    public async Task Register_ServiceCaller_Returns403()
-    {
-        using var service = SurveysApi.Api.CreateServiceClient(Permissions(SurveysPermissions.Write));
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/v1/surveys/registration");
-        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
-
-        using var response = await service.SendAsync(request, Ct);
-
-        await HttpAssert.ProblemAsync(HttpStatusCode.Forbidden, "surveys.user-required", response);
-    }
-
-    [TestMethod]
     public async Task Register_ReadOnlyScope_Returns403()
     {
         using var reader = SurveysApi.Api.CreateClient(TestCaller.User(SurveysPermissions.Read) with { Claims = [new("name", "Reader"), new("email", "reader@example.test")] });
@@ -107,6 +95,4 @@ public sealed class RegistrationTests
 
         Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
     }
-
-    private static string Permissions(string permission) => Modularity.Permissions.AppRoleFor(permission);
 }

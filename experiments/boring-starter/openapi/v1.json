@@ -16,6 +16,7 @@
           "Surveys"
         ],
         "summary": "Register the signed-in user from their token's name and email claims",
+        "description": "Users only: services can't call it, even with the Surveys.Write.All app role.",
         "operationId": "RegisterSurveyUser",
         "parameters": [
           {
@@ -83,8 +84,7 @@
         "security": [
           {
             "Bearer": [
-              "Surveys.Write",
-              "Surveys.Write.All"
+              "Surveys.Write"
             ]
           }
         ]
@@ -96,6 +96,7 @@
           "Surveys"
         ],
         "summary": "Create a survey and generate its votes",
+        "description": "Users only: services can't call it, even with the Surveys.Write.All app role.",
         "operationId": "CreateSurvey",
         "parameters": [
           {
@@ -173,8 +174,7 @@
         "security": [
           {
             "Bearer": [
-              "Surveys.Write",
-              "Surveys.Write.All"
+              "Surveys.Write"
             ]
           }
         ]
@@ -184,6 +184,7 @@
           "Surveys"
         ],
         "summary": "List the signed-in user's surveys, newest first, with each survey's ETag",
+        "description": "Users only: services can't call it, even with the Surveys.Read.All app role.",
         "operationId": "ListSurveys",
         "responses": {
           "200": {
@@ -213,8 +214,7 @@
         "security": [
           {
             "Bearer": [
-              "Surveys.Read",
-              "Surveys.Read.All"
+              "Surveys.Read"
             ]
           }
         ]
@@ -226,6 +226,7 @@
           "Surveys"
         ],
         "summary": "Get one of the signed-in user's surveys (returns its ETag)",
+        "description": "Users only: services can't call it, even with the Surveys.Read.All app role.",
         "operationId": "GetSurvey",
         "parameters": [
           {
@@ -273,8 +274,7 @@
         "security": [
           {
             "Bearer": [
-              "Surveys.Read",
-              "Surveys.Read.All"
+              "Surveys.Read"
             ]
           }
         ]
@@ -284,6 +284,7 @@
           "Surveys"
         ],
         "summary": "Delete one of the signed-in user's surveys (requires If-Match)",
+        "description": "Users only: services can't call it, even with the Surveys.Write.All app role.",
         "operationId": "DeleteSurvey",
         "parameters": [
           {
@@ -353,8 +354,7 @@
         "security": [
           {
             "Bearer": [
-              "Surveys.Write",
-              "Surveys.Write.All"
+              "Surveys.Write"
             ]
           }
         ]
@@ -366,6 +366,7 @@
           "Surveys"
         ],
         "summary": "Analyse a draft survey's wording and options for warnings",
+        "description": "Users only: services can't call it, even with the Surveys.Write.All app role.",
         "operationId": "AnalyzeSurvey",
         "parameters": [
           {
@@ -453,8 +454,7 @@
         "security": [
           {
             "Bearer": [
-              "Surveys.Write",
-              "Surveys.Write.All"
+              "Surveys.Write"
             ]
           }
         ]

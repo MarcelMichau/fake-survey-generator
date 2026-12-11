@@ -76,23 +76,15 @@ public sealed class AnalysisTests
     }
 
     [TestMethod]
-    public async Task Analyze_ReadOnlyTokenOrServiceCaller_Returns403()
+    public async Task Analyze_ReadOnlyToken_Returns403()
     {
         using var reader = Api.CreateClient(TestCaller.User(SurveysPermissions.Read) with { Claims = [new("name", "Reader"), new("email", "reader@example.test")] });
-        using var service = Api.CreateServiceClient(Modularity.Permissions.AppRoleFor(SurveysPermissions.Write));
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/v1/surveys/analysis") { Content = JsonContent.Create(new NewSurvey("Tabs?", 1, "Developers", [new("Tabs")])) };
+        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
 
-        using var readOnly = await Post(reader);
-        using var asService = await Post(service);
+        using var response = await reader.SendAsync(request, Ct);
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, readOnly.StatusCode);
-        await HttpAssert.ProblemAsync(HttpStatusCode.Forbidden, "surveys.user-required", asService);
-
-        async Task<HttpResponseMessage> Post(HttpClient client)
-        {
-            using var request = new HttpRequestMessage(HttpMethod.Post, "/v1/surveys/analysis") { Content = JsonContent.Create(new NewSurvey("Tabs?", 1, "Developers", [new("Tabs")])) };
-            request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
-            return await client.SendAsync(request, Ct);
-        }
+        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [TestMethod]

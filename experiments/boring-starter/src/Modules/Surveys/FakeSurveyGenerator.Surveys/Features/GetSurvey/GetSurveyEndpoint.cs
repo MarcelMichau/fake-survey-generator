@@ -19,7 +19,7 @@ internal static class GetSurveyEndpoint
                 })
             .WithName("GetSurvey")
             .WithSummary("Get one of the signed-in user's surveys (returns its ETag)")
-            .RequirePermission(SurveysPermissions.Read)
+            .RequirePermission(SurveysPermissions.Read, delegatedOnly: true)
             .Produces<SurveyResponse>()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);

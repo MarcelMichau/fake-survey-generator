@@ -21,7 +21,7 @@ internal static class CreateSurveyEndpoint
                 })
             .WithName("CreateSurvey")
             .WithSummary("Create a survey and generate its votes")
-            .RequirePermission(SurveysPermissions.Write)
+            .RequirePermission(SurveysPermissions.Write, delegatedOnly: true)
             .RequireIdempotencyKey()
             .Produces<SurveyResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem()

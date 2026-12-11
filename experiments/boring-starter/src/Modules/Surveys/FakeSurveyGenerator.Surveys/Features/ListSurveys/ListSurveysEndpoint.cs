@@ -18,7 +18,7 @@ internal static class ListSurveysEndpoint
                 })
             .WithName("ListSurveys")
             .WithSummary("List the signed-in user's surveys, newest first, with each survey's ETag")
-            .RequirePermission(SurveysPermissions.Read)
+            .RequirePermission(SurveysPermissions.Read, delegatedOnly: true)
             .Produces<UserSurveyResponse[]>()
             .ProducesProblem(StatusCodes.Status403Forbidden);
 }

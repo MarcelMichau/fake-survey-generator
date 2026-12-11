@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using FakeSurveyGenerator.Modularity.Idempotency;
 using FakeSurveyGenerator.Surveys.Contracts;
 using FakeSurveyGenerator.Testing;
 
@@ -13,9 +14,9 @@ public sealed class AuditAndAuthorizationTests
     private CancellationToken Ct => TestContext.CancellationToken;
 
     [TestMethod]
-    public async Task AuditEndpoint_AuthorizationMatrix_HoldsForUsersAndServices()
+    public async Task SurveysEndpoints_AuthorizationMatrix_HoldsForUsersAndServices()
     {
-        var failures = await AuthorizationMatrix.RunAsync(SurveysApi.Api, "/surveys/audit", Ct);
+        var failures = await AuthorizationMatrix.RunAsync(SurveysApi.Api, "/surveys", RegisteredAsync, Ct);
 
         Assert.IsEmpty(failures, string.Join(Environment.NewLine, failures));
     }
@@ -65,5 +66,25 @@ public sealed class AuditAndAuthorizationTests
 
         var problem = await HttpAssert.ProblemAsync(HttpStatusCode.BadRequest, code: null, response);
         Assert.IsTrue(problem.GetProperty("errors").TryGetProperty(field, out _), problem.ToString());
+    }
+
+    private static async Task<TestCaller> RegisteredAsync(TestCaller caller, CancellationToken ct)
+    {
+        if (caller.Scopes.Count == 0)
+        {
+            return caller;
+        }
+
+        var registrant = TestCaller.User(SurveysPermissions.Write) with
+        {
+            ObjectId = caller.ObjectId,
+            Claims = [new("name", "Matrix User"), new("email", "matrix.user@example.test")],
+        };
+        using var client = SurveysApi.Api.CreateClient(registrant);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/v1/surveys/registration");
+        request.Headers.Add(IdempotencyEndpoints.HeaderName, Guid.NewGuid().ToString());
+        using var response = await client.SendAsync(request, ct);
+        await HttpAssert.StatusAsync(HttpStatusCode.Created, response);
+        return caller;
     }
 }

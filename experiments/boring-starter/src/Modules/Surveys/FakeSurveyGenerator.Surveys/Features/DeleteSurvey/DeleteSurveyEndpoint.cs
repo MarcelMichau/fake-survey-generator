@@ -20,7 +20,7 @@ internal static class DeleteSurveyEndpoint
                 })
             .WithName("DeleteSurvey")
             .WithSummary("Delete one of the signed-in user's surveys (requires If-Match)")
-            .RequirePermission(SurveysPermissions.Write)
+            .RequirePermission(SurveysPermissions.Write, delegatedOnly: true)
             .RequireIfMatch()
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status403Forbidden)

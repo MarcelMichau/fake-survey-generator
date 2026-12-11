@@ -23,7 +23,7 @@ LANGUAGES = {
     ".targets": "xml", ".ts": "typescript", ".tsx": "tsx",
     ".xml": "xml", ".yaml": "yaml", ".yml": "yaml",
 }
-DIRECTIVE = re.compile(rb"^(?://|/\*)\s*biome-ignore(?:-all|-start|-end)?\s|^///\s*<reference\s")
+DIRECTIVE = re.compile(rb"^(?://|/\*)\s*biome-ignore(?:-all|-start|-end)?\s|^///\s*<reference\s|^//#(?:if|elif|elseif|else|endif)\b")
 GENERATED = {
     "src/client/ui/src/api/generated.d.ts",
     "experiments/boring-starter/src/client/ui/src/api/generated.d.ts",

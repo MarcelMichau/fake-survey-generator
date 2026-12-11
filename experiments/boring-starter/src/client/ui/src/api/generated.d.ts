@@ -9,7 +9,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Register the signed-in user from their token's name and email claims */
+        /**
+         * Register the signed-in user from their token's name and email claims
+         * @description Users only: services can't call it, even with the Surveys.Write.All app role.
+         */
         post: operations["RegisterSurveyUser"];
         delete?: never;
         options?: never;
@@ -24,10 +27,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the signed-in user's surveys, newest first, with each survey's ETag */
+        /**
+         * List the signed-in user's surveys, newest first, with each survey's ETag
+         * @description Users only: services can't call it, even with the Surveys.Read.All app role.
+         */
         get: operations["ListSurveys"];
         put?: never;
-        /** Create a survey and generate its votes */
+        /**
+         * Create a survey and generate its votes
+         * @description Users only: services can't call it, even with the Surveys.Write.All app role.
+         */
         post: operations["CreateSurvey"];
         delete?: never;
         options?: never;
@@ -42,11 +51,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get one of the signed-in user's surveys (returns its ETag) */
+        /**
+         * Get one of the signed-in user's surveys (returns its ETag)
+         * @description Users only: services can't call it, even with the Surveys.Read.All app role.
+         */
         get: operations["GetSurvey"];
         put?: never;
         post?: never;
-        /** Delete one of the signed-in user's surveys (requires If-Match) */
+        /**
+         * Delete one of the signed-in user's surveys (requires If-Match)
+         * @description Users only: services can't call it, even with the Surveys.Write.All app role.
+         */
         delete: operations["DeleteSurvey"];
         options?: never;
         head?: never;
@@ -62,7 +77,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Analyse a draft survey's wording and options for warnings */
+        /**
+         * Analyse a draft survey's wording and options for warnings
+         * @description Users only: services can't call it, even with the Surveys.Write.All app role.
+         */
         post: operations["AnalyzeSurvey"];
         delete?: never;
         options?: never;

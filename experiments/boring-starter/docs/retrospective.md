@@ -77,6 +77,37 @@ FSG had already switched to strict number handling, so the OpenAPI document and 
 - **New: endpoints only users may call.** With the `arrangeAuthorizedCaller` hook registering users, the matrix passes every user case on every survey endpoint. It still can't cover them, though, because `RequirePermission` always admits the `.All` app role, and FSG's handlers then refuse services with `403 surveys.user-required`. The matrix can't tell that domain 403 from an authorization 403, and the write endpoints passed only because validation fails before the user check. The matrix stays on the audit endpoint until the starter can declare an endpoint delegated-only.
 - **Minor.** The generated README's examples use the `Orders` sample module even when it was generated with `--sample-module false`.
 
+## Refresh to starter `4b88a69`
+
+The starter answered the 7f2f733 findings in #15, #16 and #17: the matrix fills route parameters from their constraints, `RequirePermission(..., delegatedOnly: true)` refuses services, and the template now ships `CHANGELOG.md` and a `.boring-module.json` for each module.
+
+### How the refresh went
+
+The same steps as before ran with `32ed9cec` as the merge base. Because the regenerated scaffold commit from the last refresh holds the manual steps already, the new scaffold commit (`f29b587b`) only had to apply the difference between the 7f2f733 and 4b88a69 generations, leaving out the regenerated `UserSecretsId`s. The template diff was 11 files. One conflicted: `AuthorizationMatrix.cs`, where FSG's own `PathFor` fix met the starter's and the starter's version was taken. No migration changed.
+
+The CHANGELOG made the refresh a checklist rather than detective work. Its one **Breaking** entry for this range (`PathFor(endpoint, services)`) arrived with the merge, since FSG's only caller is the starter's own test. The rest were features to adopt.
+
+One thing failed: `.boring-module.json` in `templates/module` carries `//#if (withExample)` template conditionals, which FSG's comment lint counted as new comments. The engine strips them at generation (the generated `src/Modules/Surveys/.boring-module.json` has none), so the lint now treats `//#if`, `//#else` and `//#endif` as directives, like `biome-ignore`.
+
+`scripts/verify.sh` then passed in full: comment lint, build, 92 Surveys unit, 57 building-block, 73 architecture (19 of them new from the starter), 11 contract, 51 SQL integration and 4 system tests, the UI contract check, 176 UI tests, the browser smoke and the API image. Nothing was deployed.
+
+### What FSG could delete
+
+| Before the refresh | After |
+| --- | --- |
+| 20 starter files edited, +75/−41 (the 7f2f733 figure above was taken before FSG's `PathFor` fix) | 19 files, +63/−40: `AuthorizationMatrix.cs` is the starter's again |
+| `RegisteredUsers.UserRequired()`, `IsUser`, and the service checks in `RegisterUserHandler` and the analysis endpoint (`403 surveys.user-required`) | `delegatedOnly: true` on the six user endpoints; the policy refuses services before the handler runs |
+| Three integration tests asserting `surveys.user-required` for services | The matrix, now over every `/surveys` endpoint with a registration hook, checks service refusal on each one |
+| Matrix limited to `/surveys/audit` | Matrix over all of `/surveys` |
+
+On the six user endpoints, the OpenAPI document now lists only the delegated scope and adds a "Users only" description. The regenerated TypeScript client gains only those descriptions as doc comments; no type changed.
+
+### Friction that remains
+
+- **Identity model (expected).** Unchanged: `PreAuthorizedClients` still takes fixed app IDs, so `entra-preauth.bicep` keeps FSG's `uiClientId`; `entra.bicep`, `Identity.cs` and `TestTokens` keep their FSG additions.
+- **UI hosting (expected).** The `/client-config.json` exemption stays.
+- **Comment-lint directives.** Any template file that uses `//#if` conditionals now passes FSG's lint, but a template using `<!--#if -->` or `##if` would fail again. Only the `//` form appears in the starter today.
+
 ## Better or worse off
 
 | Area | FSG today | On the starter | Net |

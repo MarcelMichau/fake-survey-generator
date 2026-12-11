@@ -10,7 +10,7 @@ internal sealed record Registration(UserResponse User, bool IsNewRegistration);
 
 internal sealed record RegistrationProfile(string? DisplayName, string? EmailAddress);
 
-internal union RegisterUserResult(Registration, RuleBrokenError, ForbiddenError);
+internal union RegisterUserResult(Registration, RuleBrokenError);
 
 internal sealed class RegisterUserHandler(SurveysDbContext db, RegisteredUsers users, TimeProvider clock)
 {
@@ -19,11 +19,6 @@ internal sealed class RegisterUserHandler(SurveysDbContext db, RegisteredUsers u
 
     public async Task<RegisterUserResult> HandleAsync(RegistrationProfile profile, CancellationToken cancellationToken)
     {
-        if (!users.IsUser)
-        {
-            return RegisteredUsers.UserRequired();
-        }
-
         var subject = users.Subject;
         if (await users.FindAsync(subject, cancellationToken) is { } existing)
         {

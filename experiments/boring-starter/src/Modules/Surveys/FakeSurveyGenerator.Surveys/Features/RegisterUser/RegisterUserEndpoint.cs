@@ -19,11 +19,10 @@ internal static class RegisterUserEndpoint
                         TypedResults.Created($"{http.Request.PathBase}{http.Request.Path}", registration.User),
                     Registration registration => TypedResults.Ok(registration.User),
                     RuleBrokenError e => e.ToProblem(),
-                    ForbiddenError e => e.ToProblem(),
                 })
             .WithName("RegisterSurveyUser")
             .WithSummary("Register the signed-in user from their token's name and email claims")
-            .RequirePermission(SurveysPermissions.Write)
+            .RequirePermission(SurveysPermissions.Write, delegatedOnly: true)
             .RequireIdempotencyKey()
             .Produces<UserResponse>(StatusCodes.Status201Created)
             .Produces<UserResponse>()

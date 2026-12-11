@@ -41,6 +41,9 @@ internal static class ApiDocTransformers
 
     public const string BearerScheme = "Bearer";
 
+    private static void AppendNote(OpenApiOperation operation, string note) =>
+        operation.Description = string.IsNullOrEmpty(operation.Description) ? note : $"{operation.Description}\n\n{note}";
+
     public static void Configure(OpenApiOptions options)
     {
         options.AddDocumentTransformer((document, context, _) =>
@@ -89,14 +92,18 @@ internal static class ApiDocTransformers
             {
                 if (permission.UserRole is { } userRole)
                 {
-                    var roleNote = $"Delegated callers also need the {userRole} role.";
-                    operation.Description = string.IsNullOrEmpty(operation.Description) ? roleNote : $"{operation.Description}\n\n{roleNote}";
+                    AppendNote(operation, $"Delegated callers also need the {userRole} role.");
+                }
+
+                if (permission.DelegatedOnly)
+                {
+                    AppendNote(operation, $"Users only: services can't call it, even with the {permission.AppRole} app role.");
                 }
 
                 var signIn = EntraDocsSignIn.From(context.ApplicationServices);
                 operation.Security ??= [];
                 operation.Security.Add(signIn is null
-                    ? new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference(BearerScheme, context.Document)] = [permission.Scope, permission.AppRole] }
+                    ? new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference(BearerScheme, context.Document)] = permission.DelegatedOnly ? [permission.Scope] : [permission.Scope, permission.AppRole] }
                     : new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference(OAuthScheme, context.Document)] = [signIn.ScopeFor(permission.Scope)] });
             }
 
