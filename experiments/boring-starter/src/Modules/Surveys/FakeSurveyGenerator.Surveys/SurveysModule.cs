@@ -21,6 +21,8 @@ public sealed class SurveysModule : IModule
 
     public IReadOnlyList<string> Permissions => SurveysPermissions.All;
 
+    public IReadOnlyList<string> UserRoles => SurveysRoles.All;
+
     public void AddApi(IHostApplicationBuilder builder)
     {
         AddCore(builder);

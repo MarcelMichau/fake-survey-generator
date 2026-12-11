@@ -22,15 +22,34 @@ public static class TestTokens
         ["Authentication:Schemes:Bearer:SigningKeys:0:Value"] = Convert.ToBase64String(SigningKey),
     };
 
+    private static readonly HashSet<string> s_reservedClaims = ["oid", "sub", "azp", "scp", "roles", "aud", "iss"];
+
     public static string ForUser(string objectId, params string[] scopes) =>
-        Create(objectId, [new Claim("scp", string.Join(' ', scopes))]);
+        Create(new TestCaller { ObjectId = objectId, Scopes = scopes });
 
     public static string ForService(string objectId, params string[] roles) =>
-        Create(objectId, [.. roles.Select(role => new Claim("roles", role))]);
+        Create(new TestCaller { ObjectId = objectId, AppRoles = roles });
 
-    private static string Create(string objectId, IEnumerable<Claim> permissions)
+    public static string Create(TestCaller caller)
     {
-        List<Claim> claims = [new("oid", objectId), new("sub", objectId), new("azp", ClientAppId), .. permissions];
+        ArgumentNullException.ThrowIfNull(caller);
+        if (caller.Scopes.Count > 0 && caller.AppRoles.Count > 0)
+        {
+            throw new ArgumentException("A test caller is a user (scopes) or a service (app roles), not both.", nameof(caller));
+        }
+
+        if (caller.Claims.FirstOrDefault(claim => s_reservedClaims.Contains(claim.Type)) is { } reserved)
+        {
+            throw new ArgumentException($"Set '{reserved.Type}' through TestCaller's ObjectId, Scopes, AppRoles or UserRoles, not Claims.", nameof(caller));
+        }
+
+        List<Claim> claims =
+        [
+            new("oid", caller.ObjectId), new("sub", caller.ObjectId), new("azp", ClientAppId),
+            .. caller.Scopes.Count > 0 ? [new Claim("scp", string.Join(' ', caller.Scopes))] : Array.Empty<Claim>(),
+            .. caller.AppRoles.Concat(caller.UserRoles).Select(role => new Claim("roles", role)),
+            .. caller.Claims,
+        ];
 
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {

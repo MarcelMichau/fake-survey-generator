@@ -1,17 +1,19 @@
 using System.Net;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using FakeSurveyGenerator.Modularity;
 using FakeSurveyGenerator.Modularity.Idempotency;
+using FakeSurveyGenerator.Modules;
 using FakeSurveyGenerator.Testing;
 
 namespace FakeSurveyGenerator.ArchitectureTests;
 
 [TestClass]
-public sealed class EndpointRuleTests
+public sealed partial class EndpointRuleTests
 {
     private static ApiFactory s_api = null!;
 
@@ -106,22 +108,71 @@ public sealed class EndpointRuleTests
     }
 
     [TestMethod]
-    public void Modules_ExposeAnAuditEndpointWithAnAuditPermission()
+    public void Modules_ExposeAnAuditEndpointWithAnAuditPermissionAndUserRole()
     {
         var violations = new List<string>();
         foreach (var module in SolutionAssemblies.InLayer(Layer.Module))
         {
             var audit = ApiEndpoints().Where(endpoint => DeclaringAssembly(endpoint) == module
                                                          && Methods(endpoint).Contains("GET")
-                                                         && endpoint.RoutePattern.RawText!.EndsWith("/audit", StringComparison.Ordinal));
-            if (audit.All(endpoint => endpoint.Metadata.GetMetadata<RequiredPermissionMetadata>()?.Permission.EndsWith(".Audit.Read", StringComparison.Ordinal) != true))
+                                                         && endpoint.RoutePattern.RawText!.EndsWith("/audit", StringComparison.Ordinal))
+                .Select(endpoint => endpoint.Metadata.GetMetadata<RequiredPermissionMetadata>())
+                .ToList();
+            if (audit.All(permission => permission?.Permission.EndsWith(".Audit.Read", StringComparison.Ordinal) != true))
             {
                 violations.Add($"{SolutionAssemblies.NameOf(module)} has no GET .../audit endpoint requiring a <Module>.Audit.Read permission.");
             }
+            else if (audit.Any(permission => permission?.Permission.EndsWith(".Audit.Read", StringComparison.Ordinal) == true && permission.UserRole is null))
+            {
+                violations.Add($"{SolutionAssemblies.NameOf(module)}'s audit endpoint requires no user role: add .RequirePermission(<Module>Permissions.AuditRead, <Module>Roles.Auditor).");
+            }
         }
 
-        DependencyRuleTests.AssertNoViolations(violations, "Every module exposes an audit read endpoint protected by an audit permission (rule 12).");
+        DependencyRuleTests.AssertNoViolations(violations, "Every module exposes an audit read endpoint protected by an audit permission and a user role (rule 12).");
     }
+
+    [TestMethod]
+    public void UserRoles_RequiredByEndpoints_AreDeclaredByTheirModule()
+    {
+        var violations = ApiEndpoints()
+            .Select(endpoint => (Endpoint: endpoint, Permission: endpoint.Metadata.GetMetadata<RequiredPermissionMetadata>()))
+            .Where(pair => pair.Permission?.UserRole is not null)
+            .Where(pair => ModuleCatalog.All.SingleOrDefault(module => module.GetType().Assembly == DeclaringAssembly(pair.Endpoint)) is not { } module
+                           || !module.UserRoles.Contains(pair.Permission!.UserRole!, StringComparer.Ordinal))
+            .Select(pair => $"{pair.Endpoint.DisplayName} requires user role '{pair.Permission!.UserRole}', which its module doesn't list in IModule.UserRoles")
+            .ToList();
+
+        DependencyRuleTests.AssertNoViolations(violations, "Every user role an endpoint requires is declared by its module (rule 12a).");
+    }
+
+    [TestMethod]
+    public void UserRoles_Declared_AreNamedAfterTheModuleAndDifferFromEveryPermission()
+    {
+        var permissionValues = ModuleCatalog.Permissions.SelectMany(permission => new[] { permission, Permissions.AppRoleFor(permission) })
+            .ToHashSet(StringComparer.Ordinal);
+        var violations = new List<string>();
+        foreach (var module in ModuleCatalog.All)
+        {
+            var prefixes = module.Permissions.Select(permission => permission.Split('.')[0] + ".").Distinct(StringComparer.Ordinal).ToList();
+            foreach (var role in module.UserRoles)
+            {
+                if (!PermissionFormat().IsMatch(role) || !prefixes.Any(prefix => role.StartsWith(prefix, StringComparison.Ordinal)))
+                {
+                    violations.Add($"{module.Name}: user role '{role}' isn't named <Module>.<Name> after the module's permissions ({string.Join(", ", prefixes)}).");
+                }
+
+                if (permissionValues.Contains(role) || role.EndsWith(".All", StringComparison.Ordinal))
+                {
+                    violations.Add($"{module.Name}: user role '{role}' has the same value as a scope or app role; Entra rejects duplicate values.");
+                }
+            }
+        }
+
+        DependencyRuleTests.AssertNoViolations(violations, "Every user role is named <Module>.<Name> and differs from every scope and app role (rule 12a).");
+    }
+
+    [GeneratedRegex(@"^[A-Z][A-Za-z0-9]*(\.[A-Z][A-Za-z0-9]*)+$")]
+    private static partial Regex PermissionFormat();
 
     private static List<RouteEndpoint> Endpoints() =>
         [.. s_api.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()];

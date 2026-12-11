@@ -26,7 +26,7 @@ public sealed class AuditAndAuthorizationTests
     [TestMethod]
     public async Task GetAudit_AuditPermission_ReturnsAPage()
     {
-        using var auditor = ModuleNameApi.Api.CreateUserClient(ModuleNamePermissions.AuditRead);
+        using var auditor = ModuleNameApi.Api.CreateClient(TestCaller.User(ModuleNamePermissions.AuditRead) with { UserRoles = [ModuleNameRoles.Auditor] });
 
         using var response = await auditor.GetAsync(new Uri($"/v1/modulename/audit?entityId={Guid.NewGuid()}", UriKind.Relative), Ct);
 
@@ -47,12 +47,22 @@ public sealed class AuditAndAuthorizationTests
     }
 
     [TestMethod]
+    public async Task GetAudit_AuditScopeWithoutAuditorRole_Returns403()
+    {
+        using var user = ModuleNameApi.Api.CreateUserClient(ModuleNamePermissions.AuditRead);
+
+        using var response = await user.GetAsync(new Uri("/v1/modulename/audit", UriKind.Relative), Ct);
+
+        await HttpAssert.ProblemAsync(HttpStatusCode.Forbidden, code: null, response);
+    }
+
+    [TestMethod]
     [DataRow("limit=0", "limit")]
     [DataRow("limit=101", "limit")]
     [DataRow("cursor=not-a-cursor", "cursor")]
     public async Task GetAudit_BadPaging_Returns400WithTheField(string query, string field)
     {
-        using var auditor = ModuleNameApi.Api.CreateUserClient(ModuleNamePermissions.AuditRead);
+        using var auditor = ModuleNameApi.Api.CreateClient(TestCaller.User(ModuleNamePermissions.AuditRead) with { UserRoles = [ModuleNameRoles.Auditor] });
 
         using var response = await auditor.GetAsync(new Uri($"/v1/modulename/audit?{query}", UriKind.Relative), Ct);
 
@@ -65,7 +75,7 @@ public sealed class AuditAndAuthorizationTests
     public async Task GetAudit_AfterCreatingAnItem_ReturnsTheCreatedEntryForThatItem()
     {
         using var writer = ModuleNameApi.Api.CreateUserClient(ModuleNamePermissions.Write);
-        using var auditor = ModuleNameApi.Api.CreateUserClient(ModuleNamePermissions.AuditRead);
+        using var auditor = ModuleNameApi.Api.CreateClient(TestCaller.User(ModuleNamePermissions.AuditRead) with { UserRoles = [ModuleNameRoles.Auditor] });
         using var created = await writer.CreateItemAsync("First", Ct);
         var item = (await created.Content.ReadFromJsonAsync<ItemDto>(Ct))!;
 

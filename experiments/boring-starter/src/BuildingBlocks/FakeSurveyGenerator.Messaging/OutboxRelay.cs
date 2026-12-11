@@ -54,12 +54,26 @@ public sealed partial class OutboxRelay<TDbContext>(
                 }
 
                 LogRelaying(logger, module, topic);
+                var backoff = new RelayBackoff(_options.RelayPollInterval);
                 try
                 {
                     while (!stoppingToken.IsCancellationRequested && await held.IsHeldAsync(stoppingToken))
                     {
-                        var sent = await RelayBatchAsync(sender, stoppingToken);
-                        await MeasureBacklogAsync(stoppingToken);
+                        int sent;
+                        try
+                        {
+                            sent = await RelayBatchAsync(sender, stoppingToken);
+                            await MeasureBacklogAsync(stoppingToken);
+                        }
+                        catch (Exception exception) when (exception is not OperationCanceledException)
+                        {
+                            var delay = backoff.NextDelay();
+                            LogRelayFailed(logger, exception, module, delay);
+                            await Task.Delay(delay, clock, stoppingToken);
+                            continue;
+                        }
+
+                        backoff.Reset();
                         if (sent == 0)
                         {
                             await Task.Delay(_options.RelayPollInterval, clock, stoppingToken);
@@ -77,7 +91,7 @@ public sealed partial class OutboxRelay<TDbContext>(
             }
             catch (Exception exception)
             {
-                LogRelayFailed(logger, exception, module);
+                LogRelayFailed(logger, exception, module, _options.RelayPollInterval);
                 await Task.Delay(_options.RelayPollInterval, clock, stoppingToken);
             }
         }
@@ -94,7 +108,7 @@ public sealed partial class OutboxRelay<TDbContext>(
         {
             rows = await db.Set<OutboxMessage>()
                 .Where(row => row.SentAt == null)
-                .OrderBy(row => row.OccurredAt).ThenBy(row => row.Id)
+                .OrderBy(row => row.SequenceNumber)
                 .Take(_options.RelayBatchSize)
                 .ToListAsync(cancellationToken);
         }
@@ -164,7 +178,9 @@ public sealed partial class OutboxRelay<TDbContext>(
         {
             var unsent = db.Set<OutboxMessage>().Where(row => row.SentAt == null);
             var pending = await unsent.LongCountAsync(cancellationToken);
-            var oldest = pending == 0 ? null : await unsent.MinAsync(row => (DateTimeOffset?)row.OccurredAt, cancellationToken);
+            var oldest = pending == 0
+                ? null
+                : await unsent.OrderBy(row => row.SequenceNumber).Select(row => (DateTimeOffset?)row.OccurredAt).FirstOrDefaultAsync(cancellationToken);
             s_backlog[module] = new Backlog(pending, oldest is { } at ? Math.Max(0, (now - at).TotalSeconds) : 0);
         }
 
@@ -211,6 +227,6 @@ public sealed partial class OutboxRelay<TDbContext>(
     [LoggerMessage(Level = LogLevel.Information, Message = "This replica now relays the {Module} outbox to topic {Topic}.")]
     private static partial void LogRelaying(ILogger logger, string module, string topic);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Relaying the {Module} outbox failed; retrying.")]
-    private static partial void LogRelayFailed(ILogger logger, Exception exception, string module);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Relaying the {Module} outbox failed; retrying in {Delay}.")]
+    private static partial void LogRelayFailed(ILogger logger, Exception exception, string module, TimeSpan delay);
 }

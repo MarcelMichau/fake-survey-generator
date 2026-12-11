@@ -15,4 +15,6 @@ public static class ModuleCatalog
     public static IntegrationEventRegistry Messaging => s_messaging.Value;
 
     public static IReadOnlyList<string> Permissions => [.. All.SelectMany(module => module.Permissions)];
+
+    public static IReadOnlyList<string> UserRoles => [.. All.SelectMany(module => module.UserRoles)];
 }

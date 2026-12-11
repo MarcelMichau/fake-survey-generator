@@ -37,7 +37,7 @@ internal static class GetModuleNameAuditEndpoint
             })
             .WithName("GetModuleNameAudit")
             .WithSummary("Get the ModuleName module's audit trail, newest first")
-            .RequirePermission(ModuleNamePermissions.AuditRead)
+            .RequirePermission(ModuleNamePermissions.AuditRead, ModuleNameRoles.Auditor)
             .Produces<AuditPage>()
             .ProducesValidationProblem();
 }

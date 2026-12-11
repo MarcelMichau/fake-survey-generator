@@ -29,6 +29,8 @@ partial class ModuleNameDbContextModelSnapshot : ModelSnapshot
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+        modelBuilder.HasSequence("OutboxSequence");
+
         modelBuilder.Entity("FakeSurveyGenerator.Messaging.InboxMessage", b =>
             {
                 b.Property<string>("MessageId")
@@ -49,11 +51,14 @@ partial class ModuleNameDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("FakeSurveyGenerator.Messaging.OutboxMessage", b =>
             {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uniqueidentifier");
+                b.Property<long>("SequenceNumber")
+                    .HasColumnType("bigint");
 
                 b.Property<int>("Attempts")
                     .HasColumnType("int");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<string>("InitiatedBy")
                     .IsRequired()
@@ -69,8 +74,8 @@ partial class ModuleNameDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("OrderingKey")
                     .IsRequired()
-                    .HasMaxLength(200)
-                    .HasColumnType("nvarchar(200)");
+                    .HasMaxLength(128)
+                    .HasColumnType("nvarchar(128)");
 
                 b.Property<string>("Payload")
                     .IsRequired()
@@ -88,9 +93,12 @@ partial class ModuleNameDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(200)
                     .HasColumnType("nvarchar(200)");
 
-                b.HasKey("Id");
+                b.HasKey("SequenceNumber");
 
-                b.HasIndex("OccurredAt")
+                b.HasIndex("Id")
+                    .IsUnique();
+
+                b.HasIndex("SequenceNumber")
                     .HasDatabaseName("IX_OutboxMessages_Unsent")
                     .HasFilter("[SentAt] IS NULL");
 

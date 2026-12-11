@@ -65,5 +65,5 @@ public sealed record SubscriptionDescription(string Topic, string Name, IReadOnl
 
     public string SqlFilter => Consumers.Count == 0
         ? "1 = 0"
-        : $"sys.Label IN ({string.Join(", ", Consumers.Select(consumer => Quote(consumer.Subject)))}) AND (ReplayTo IS NULL OR ReplayTo = {Quote(Name)})";
+        : $"sys.Label IN ({string.Join(", ", Consumers.Select(consumer => Quote(consumer.Subject)))}) AND ({MessageProperties.DeliverTo} IS NULL OR {MessageProperties.DeliverTo} = {Quote(Name)})";
 }

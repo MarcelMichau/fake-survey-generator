@@ -20,6 +20,8 @@ public static class IdempotencyEndpoints
     public const string ReplayedHeaderName = "Idempotency-Replayed";
     public const int MaxKeyLength = 100;
 
+    public static readonly TimeSpan Lease = TimeSpan.FromSeconds(60);
+
     private static readonly string[] s_replayedHeaders = ["Location", "ETag", "Content-Type"];
 
     public static TBuilder RequireIdempotencyKey<TBuilder>(this TBuilder builder) where TBuilder : IEndpointConventionBuilder

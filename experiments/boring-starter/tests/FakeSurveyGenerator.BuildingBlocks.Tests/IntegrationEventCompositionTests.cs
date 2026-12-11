@@ -16,7 +16,7 @@ public sealed class IntegrationEventCompositionTests
         var subscription = new SubscriptionDescription("publisher", "receiver", [Consumer()]);
         var registry = new IntegrationEventRegistry([Publisher(), new("consumer", [], [subscription])]);
 
-        Assert.AreEqual("sys.Label IN ('publisher.placed.v1') AND (ReplayTo IS NULL OR ReplayTo = 'receiver')", subscription.SqlFilter);
+        Assert.AreEqual("sys.Label IN ('publisher.placed.v1') AND (DeliverTo IS NULL OR DeliverTo = 'receiver')", subscription.SqlFilter);
         var publisherServices = new ServiceCollection().AddOutboxMessaging(registry);
         Assert.IsTrue(publisherServices.Any(service => service.ServiceType == typeof(Outbox)));
         Assert.IsFalse(publisherServices.Any(service => service.ServiceType == typeof(ConsumerHandler)));

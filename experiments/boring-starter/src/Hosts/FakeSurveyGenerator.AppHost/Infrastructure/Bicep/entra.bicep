@@ -7,6 +7,8 @@ param appName string
 param environmentName string
 @description('JSON array of { scope, appRole } from the modules\' permission constants (scope and app role values must differ).')
 param permissions string
+@description('JSON array of the modules\' user roles, app roles assigned to users (values must differ from every scope and app role).')
+param userRoles string = '[]'
 @description('Dev only: the API container app name, for the docs client redirect URI. Empty = no docs client.')
 param apiAppName string = ''
 @description('Dev only: the Container Apps environment default domain.')
@@ -35,6 +37,14 @@ var appRoles = [for p in permissionList: {
   allowedMemberTypes: ['Application']
   isEnabled: true
 }]
+var userAppRoles = [for role in json(userRoles): {
+  id: guid(apiUniqueName, 'userRole', string(role))
+  value: role
+  displayName: role
+  description: 'Assigned to users who may act as ${role}.'
+  allowedMemberTypes: ['User']
+  isEnabled: true
+}]
 
 resource api 'Microsoft.Graph/applications@v1.0' = {
   uniqueName: apiUniqueName
@@ -45,7 +55,7 @@ resource api 'Microsoft.Graph/applications@v1.0' = {
     requestedAccessTokenVersion: 2
     oauth2PermissionScopes: scopes
   }
-  appRoles: appRoles
+  appRoles: concat(appRoles, userAppRoles)
 }
 
 resource apiPrincipal 'Microsoft.Graph/servicePrincipals@v1.0' = {

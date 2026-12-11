@@ -13,6 +13,10 @@ public partial class _20261203162127_InitialSurveys : Migration
         migrationBuilder.EnsureSchema(
             name: "surveys");
 
+        migrationBuilder.CreateSequence(
+            name: "OutboxSequence",
+            schema: "surveys");
+
         migrationBuilder.CreateTable(
             name: "AuditEntries",
             schema: "surveys",
@@ -55,10 +59,11 @@ public partial class _20261203162127_InitialSurveys : Migration
             schema: "surveys",
             columns: table => new
             {
+                SequenceNumber = table.Column<long>(type: "bigint", nullable: false),
                 Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                 Type = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                 Payload = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                OrderingKey = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                OrderingKey = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
                 InitiatedBy = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                 OccurredAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
                 TraceParent = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
@@ -68,7 +73,7 @@ public partial class _20261203162127_InitialSurveys : Migration
             },
             constraints: table =>
             {
-                table.PrimaryKey("PK_OutboxMessages", x => x.Id);
+                table.PrimaryKey("PK_OutboxMessages", x => x.SequenceNumber);
             });
 
         migrationBuilder.CreateIndex(
@@ -84,10 +89,17 @@ public partial class _20261203162127_InitialSurveys : Migration
             column: "OccurredAt");
 
         migrationBuilder.CreateIndex(
+            name: "IX_OutboxMessages_Id",
+            schema: "surveys",
+            table: "OutboxMessages",
+            column: "Id",
+            unique: true);
+
+        migrationBuilder.CreateIndex(
             name: "IX_OutboxMessages_Unsent",
             schema: "surveys",
             table: "OutboxMessages",
-            column: "OccurredAt",
+            column: "SequenceNumber",
             filter: "[SentAt] IS NULL");
 
         migrationBuilder.GrantRuntimeAccess("surveys");
@@ -109,6 +121,10 @@ public partial class _20261203162127_InitialSurveys : Migration
 
         migrationBuilder.DropTable(
             name: "OutboxMessages",
+            schema: "surveys");
+
+        migrationBuilder.DropSequence(
+            name: "OutboxSequence",
             schema: "surveys");
     }
 }

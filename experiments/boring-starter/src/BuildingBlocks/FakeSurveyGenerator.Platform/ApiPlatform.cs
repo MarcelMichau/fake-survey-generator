@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Asp.Versioning;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -31,12 +33,16 @@ public static class ApiPlatform
 
     public static readonly ApiVersion V1 = new(1);
 
-    public static TBuilder AddApiPlatform<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
+    public static TBuilder AddApiPlatform<TBuilder>(this TBuilder builder, Action<AuthenticationBuilder>? configureAuthentication = null)
+        where TBuilder : IHostApplicationBuilder
     {
         ArgumentNullException.ThrowIfNull(builder);
         var services = builder.Services;
 
-        services.AddOptions<ApiOptions>().BindConfiguration(ApiOptions.SectionName).ValidateOnStart();
+        services.AddOptions<ApiOptions>().BindConfiguration(ApiOptions.SectionName)
+            .Validate(options => options.Docs.OAuth.Authority is not { } authority || authority is { IsAbsoluteUri: true, Scheme: "https" },
+                "Api:Docs:OAuth:Authority must be an absolute https URL, for example https://contoso.ciamlogin.com/<tenant-id>.")
+            .ValidateOnStart();
         services.AddSingleton<IValidateOptions<ApiOptions>, ApiOptionsValidator>();
         services.AddHttpContextAccessor();
         services.AddCurrentActor();
@@ -45,7 +51,7 @@ public static class ApiPlatform
         services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
             context.ProblemDetails.Extensions.TryAdd("traceId", Activity.Current?.TraceId.ToHexString() ?? context.HttpContext.TraceIdentifier));
 
-        AddAuthentication(builder);
+        AddAuthentication(builder, configureAuthentication);
         services.AddRequiredScopeOrAppPermissionAuthorization();
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
@@ -72,7 +78,10 @@ public static class ApiPlatform
 
         services.AddValidation();
         services.ConfigureHttpJsonOptions(options =>
-            options.SerializerOptions.TypeInfoResolverChain.Insert(0, AuditTrail.JsonTypeInfoResolver));
+        {
+            options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+            options.SerializerOptions.TypeInfoResolverChain.Insert(0, AuditTrail.JsonTypeInfoResolver);
+        });
 
         AddRateLimiting(services);
         services.AddRequestTimeouts();
@@ -165,7 +174,7 @@ public static class ApiPlatform
         return endpoints;
     }
 
-    private static void AddAuthentication(IHostApplicationBuilder builder)
+    private static void AddAuthentication(IHostApplicationBuilder builder, Action<AuthenticationBuilder>? configure)
     {
         var authentication = builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme);
         if (!string.IsNullOrWhiteSpace(builder.Configuration["AzureAd:ClientId"]))
@@ -176,6 +185,8 @@ public static class ApiPlatform
         {
             authentication.AddJwtBearer();
         }
+
+        configure?.Invoke(authentication);
     }
 
     private static void AddRateLimiting(IServiceCollection services)

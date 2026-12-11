@@ -37,7 +37,7 @@ internal static class GetSurveysAuditEndpoint
             })
             .WithName("GetSurveysAudit")
             .WithSummary("Get the Surveys module's audit trail, newest first")
-            .RequirePermission(SurveysPermissions.AuditRead)
+            .RequirePermission(SurveysPermissions.AuditRead, SurveysRoles.Auditor)
             .Produces<AuditPage>()
             .ProducesValidationProblem();
 }

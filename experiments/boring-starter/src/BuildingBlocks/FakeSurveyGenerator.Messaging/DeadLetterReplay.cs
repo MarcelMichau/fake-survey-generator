@@ -104,7 +104,7 @@ public sealed partial class DeadLetterReplay(ServiceBusClient client, IOptions<D
                     continue;
                 }
 
-                await sender.SendMessageAsync(Copy(message, settings.SubscriptionName), cancellationToken);
+                await sender.SendMessageAsync(TargetedCopy.For(message, settings.SubscriptionName), cancellationToken);
                 await receiver.CompleteMessageAsync(message, cancellationToken);
                 total++;
                 replayed[message.Subject ?? ""] = replayed.GetValueOrDefault(message.Subject ?? "") + 1;
@@ -123,30 +123,6 @@ public sealed partial class DeadLetterReplay(ServiceBusClient client, IOptions<D
     private static bool Matches(ServiceBusReceivedMessage message, DeadLetterReplayOptions settings) =>
         (settings.Subject is null || string.Equals(message.Subject, settings.Subject, StringComparison.Ordinal))
         && (settings.Since is null || message.EnqueuedTime >= settings.Since);
-
-    public static ServiceBusMessage Copy(ServiceBusReceivedMessage deadLetter, string subscription)
-    {
-        ArgumentNullException.ThrowIfNull(deadLetter);
-        var copy = new ServiceBusMessage(deadLetter.Body)
-        {
-            MessageId = Guid.CreateVersion7().ToString(),
-            Subject = deadLetter.Subject,
-            SessionId = deadLetter.SessionId,
-            ContentType = deadLetter.ContentType,
-            CorrelationId = deadLetter.CorrelationId,
-        };
-        foreach (var (key, value) in deadLetter.ApplicationProperties.Where(p => !p.Key.StartsWith("DeadLetter", StringComparison.Ordinal)))
-        {
-            copy.ApplicationProperties[key] = value;
-        }
-
-        copy.ApplicationProperties[MessageProperties.ReplayTo] = subscription;
-        copy.ApplicationProperties[MessageProperties.OriginalMessageId] =
-            deadLetter.ApplicationProperties.TryGetValue(MessageProperties.OriginalMessageId, out var original) && original is string id
-                ? id
-                : deadLetter.MessageId;
-        return copy;
-    }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Would replay {MessageId} ({Subject}), dead-lettered for: {Reason}")]
     private static partial void LogWouldReplay(ILogger logger, string messageId, string? subject, string? reason);

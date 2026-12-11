@@ -25,6 +25,8 @@ public class ApiFactory(IReadOnlyDictionary<string, string?>? settings = null) :
 
     public HttpClient CreateServiceClient(params string[] roles) => CreateClientWith(TestTokens.ForService(NewObjectId(), roles));
 
+    public HttpClient CreateClient(TestCaller caller) => CreateClientWith(TestTokens.Create(caller));
+
     public static string NewObjectId() => Guid.NewGuid().ToString();
 
     private HttpClient CreateClientWith(string token)

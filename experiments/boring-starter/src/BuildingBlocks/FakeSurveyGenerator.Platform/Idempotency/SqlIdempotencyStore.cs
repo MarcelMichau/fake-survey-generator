@@ -8,7 +8,6 @@ namespace FakeSurveyGenerator.Platform.Idempotency;
 
 internal sealed class SqlIdempotencyStore(PlatformDbContext db, TimeProvider clock) : IIdempotencyStore
 {
-    private static readonly TimeSpan s_lease = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan s_retention = TimeSpan.FromHours(24);
 
     private IdempotencyRecord? _claimed;
@@ -25,7 +24,7 @@ internal sealed class SqlIdempotencyStore(PlatformDbContext db, TimeProvider clo
                 Key = key,
                 RequestHash = requestHash,
                 State = IdempotencyState.InProgress,
-                LeaseUntil = now + s_lease,
+                LeaseUntil = now + IdempotencyEndpoints.Lease,
                 ExpiresAt = now + s_retention,
             };
             db.IdempotencyRecords.Add(record);
@@ -50,7 +49,7 @@ internal sealed class SqlIdempotencyStore(PlatformDbContext db, TimeProvider clo
 
         existing.RequestHash = requestHash;
         existing.State = IdempotencyState.InProgress;
-        existing.LeaseUntil = now + s_lease;
+        existing.LeaseUntil = now + IdempotencyEndpoints.Lease;
         existing.ExpiresAt = expired ? now + s_retention : existing.ExpiresAt;
         existing.ResponseStatus = null;
         existing.ResponseHeaders = null;

@@ -4,6 +4,7 @@
     <PackageReference Include="Microsoft.Extensions.Telemetry.Abstractions" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\src\BuildingBlocks\FakeSurveyGenerator.Messaging\FakeSurveyGenerator.Messaging.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\FakeSurveyGenerator.Modularity\FakeSurveyGenerator.Modularity.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\FakeSurveyGenerator.Platform\FakeSurveyGenerator.Platform.csproj" />
     <ProjectReference Include="..\..\src\Hosts\FakeSurveyGenerator.ServiceDefaults\FakeSurveyGenerator.ServiceDefaults.csproj" />
