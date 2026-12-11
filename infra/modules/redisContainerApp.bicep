@@ -45,7 +45,6 @@ resource redisContainerApp 'Microsoft.App/containerApps@2026-01-01' = {
       }
     }
     template: {
-      revisionSuffix: 'redis-8-8-2'
       containers: [
         {
           name: 'redis'
