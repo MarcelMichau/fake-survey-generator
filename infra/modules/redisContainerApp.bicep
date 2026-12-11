@@ -45,11 +45,10 @@ resource redisContainerApp 'Microsoft.App/containerApps@2026-01-01' = {
       }
     }
     template: {
-      revisionSuffix: 'redis-8-8-2'
       containers: [
         {
           name: 'redis'
-          image: 'redis:8.8.2-alpine'
+          image: 'redis:8.12.2-alpine'
           command: [
             '/bin/sh'
           ]
