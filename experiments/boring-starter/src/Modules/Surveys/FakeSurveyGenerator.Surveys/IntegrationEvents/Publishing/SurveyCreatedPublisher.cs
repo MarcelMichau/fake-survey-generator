@@ -11,7 +11,6 @@ internal sealed class SurveyCreatedPublisher(SurveysDbContext db, Outbox outbox)
     public Task HandleAsync(SurveyCreated domainEvent, CancellationToken cancellationToken)
     {
         var survey = domainEvent.Survey;
-        outbox.Add(db, new SurveyCreatedV1(survey.Id, survey.NumberOfRespondents, survey.Options.Count, domainEvent.CreatedOn));
-        return Task.CompletedTask;
+        return outbox.AddAsync(db, new SurveyCreatedV1(survey.Id, survey.NumberOfRespondents, survey.Options.Count, domainEvent.CreatedOn), cancellationToken);
     }
 }

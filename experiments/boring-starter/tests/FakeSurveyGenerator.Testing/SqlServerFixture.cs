@@ -19,7 +19,10 @@ public sealed class SqlServerFixture : IAsyncDisposable
 
     public IReadOnlyDictionary<string, string?> Settings => new Dictionary<string, string?> { [$"ConnectionStrings:{DatabaseName}"] = ConnectionString };
 
-    public static async Task<SqlServerFixture> StartAsync<TAppHost>(CancellationToken cancellationToken) where TAppHost : class
+    public static Task<SqlServerFixture> StartAsync<TAppHost>(CancellationToken cancellationToken) where TAppHost : class =>
+        StartupDiagnostics.StartWithOneRetryAsync("The SQL Server test container", _ => StartOnceAsync<TAppHost>(cancellationToken));
+
+    private static async Task<SqlServerFixture> StartOnceAsync<TAppHost>(CancellationToken cancellationToken) where TAppHost : class
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromMinutes(6));
@@ -33,6 +36,12 @@ public sealed class SqlServerFixture : IAsyncDisposable
             var connectionString = await app.GetConnectionStringAsync(DatabaseName, timeout.Token)
                 ?? throw new InvalidOperationException($"The {DatabaseName} database has no connection string.");
             return new SqlServerFixture(app, connectionString);
+        }
+        catch (Exception error) when (!cancellationToken.IsCancellationRequested)
+        {
+            var failure = await StartupDiagnostics.DescribeAsync(app, "The SQL Server test container", error);
+            await app.DisposeAsync();
+            throw failure;
         }
         catch
         {

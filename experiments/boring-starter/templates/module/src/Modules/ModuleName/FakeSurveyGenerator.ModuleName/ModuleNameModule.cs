@@ -26,6 +26,8 @@ public sealed class ModuleNameModule : IModule
 
     public IReadOnlyList<string> Permissions => ModuleNamePermissions.All;
 
+    public IReadOnlyList<string> UserRoles => ModuleNameRoles.All;
+
     public void AddApi(IHostApplicationBuilder builder)
     {
         AddCore(builder);

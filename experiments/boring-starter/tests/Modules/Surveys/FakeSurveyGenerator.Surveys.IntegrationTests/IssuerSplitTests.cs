@@ -31,7 +31,7 @@ public sealed class IssuerSplitTests
     [TestMethod]
     public async Task CustomerUserToken_IsAuthenticated()
     {
-        using var client = Api.CreateClientWithToken(TestTokens.ForCustomer(ApiFactory.NewObjectId(), [], SurveysPermissions.Read));
+        using var client = Api.CreateClientWithToken(TestTokens.ForCustomer(TestCaller.User(SurveysPermissions.Read)));
 
         using var response = await client.GetAsync(new Uri("/v1/surveys", UriKind.Relative), Ct);
 
@@ -42,7 +42,7 @@ public sealed class IssuerSplitTests
     public async Task CustomerAppOnlyToken_Returns401()
     {
         using var client = Api.CreateClientWithToken(
-            TestTokens.ForCustomer(ApiFactory.NewObjectId(), [Modularity.Permissions.AppRoleFor(SurveysPermissions.AuditRead)]));
+            TestTokens.ForCustomer(TestCaller.Service(Modularity.Permissions.AppRoleFor(SurveysPermissions.AuditRead))));
 
         using var response = await client.GetAsync(new Uri($"/v1/surveys/audit?entityId={Guid.NewGuid()}", UriKind.Relative), Ct);
 
@@ -73,7 +73,7 @@ public sealed class IssuerSplitTests
     public async Task CustomerAuditor_ReadsTheAuditTrail()
     {
         using var client = Api.CreateClientWithToken(
-            TestTokens.ForCustomer(ApiFactory.NewObjectId(), [SurveysPermissions.Auditor], SurveysPermissions.AuditRead));
+            TestTokens.ForCustomer(TestCaller.User(SurveysPermissions.AuditRead) with { UserRoles = [SurveysRoles.Auditor] }));
 
         using var response = await client.GetAsync(new Uri($"/v1/surveys/audit?entityId={Guid.NewGuid()}", UriKind.Relative), Ct);
 
@@ -83,7 +83,7 @@ public sealed class IssuerSplitTests
     [TestMethod]
     public async Task CustomerUserWithoutTheAuditorRole_Returns403OnTheAuditTrail()
     {
-        using var client = Api.CreateClientWithToken(TestTokens.ForCustomer(ApiFactory.NewObjectId(), [], SurveysPermissions.AuditRead));
+        using var client = Api.CreateClientWithToken(TestTokens.ForCustomer(TestCaller.User(SurveysPermissions.AuditRead)));
 
         using var response = await client.GetAsync(new Uri("/v1/surveys/audit", UriKind.Relative), Ct);
 

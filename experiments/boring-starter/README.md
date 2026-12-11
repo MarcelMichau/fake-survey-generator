@@ -18,7 +18,7 @@ To use the UI locally, run `dotnet aspire run` and open the `ui` resource. The U
 (`/client-config.json`): locally that's a pasted development token, and in Azure it's MSAL against the environment's Entra External ID tenant.
 
 ```
-dotnet scripts/dev-token.cs -- --scope Surveys.Read --scope Surveys.Write --name "Ada" --email ada@example.test
+dotnet scripts/dev-token.cs -- --scope Surveys.Read --scope Surveys.Write --name "Ada" --claim name=Ada --claim email=ada@example.test
 ```
 
 Survey analysis needs `SurveyAnalysis:Endpoint` (a Foundry resource, in the API project's user secrets) and an Azure
@@ -66,6 +66,21 @@ dotnet scripts/dev-token.cs -- --role Orders.Read.All --name billing-service
 ```
 
 The token is printed on its own line; send it as `Authorization: Bearer <token>`.
+
+Some endpoints also need a user role for user callers, such as `Orders.Auditor` for the audit trail
+(`.RequirePermission(OrdersPermissions.AuditRead, OrdersRoles.Auditor)`): admin consent hands a scope to every user in
+the tenant, so the scope alone doesn't limit who reads it. Services still need only the app role. `--claim` adds other
+claims a feature reads, such as a profile:
+
+```
+dotnet scripts/dev-token.cs -- --scope Orders.Audit.Read --user-role Orders.Auditor --claim email=dev@example.com
+```
+
+To accept tokens from a second issuer as well, such as customers from an External ID tenant, add its scheme in the
+callback `ApiHost.cs` can pass to `AddApiPlatform`: a JwtBearer scheme for the issuer, and a policy scheme that forwards
+each request by the token's issuer and becomes the default (`AuthenticationOptions.DefaultScheme`). `RequirePermission`
+works unchanged. `Api:Docs:OAuth:Authority` points the docs sign-in at that tenant if its users try the API there.
+FSG does this in `src/Hosts/FakeSurveyGenerator.Api/CustomerIdentity.cs` for its External ID tenant (ADR 0013).
 
 ## Tests
 
@@ -147,6 +162,10 @@ Where a setting lives is decided by who owns it (`docs/runbooks.md` lists the on
 
 The apps run as `Development` locally, `Testing` in tests, and `Dev` and `Prod` in Azure.
 
+To make an HTTP client's resilience settings configurable, bind a small options class of your own (timeouts, retry
+count) and copy its values into `HttpStandardResilienceOptions` in code. Binding `HttpStandardResilienceOptions` itself
+fails the build with `EXTEXP0001`, because the configuration binding generator reaches its experimental retry budget.
+
 ## Caching
 
 Handlers that cache use `HybridCache`, which runs in memory in each replica. When a module needs a cache shared across
@@ -184,6 +203,38 @@ the Worker. After each deploy, and every 5 minutes, the `smoke-test` Container A
 environment: `/health/ready` answers 200 and a protected endpoint answers 401 without a token. Locally, start
 `smoke-test` from the Aspire dashboard.
 
+The deploy creates the API's app registration with a scope and an app role for each module permission, and an app
+role for each module user role. Deploys don't assign them, because that needs much broader Microsoft Graph rights than
+the deploy identity has. An admin assigns users to user roles, and services' identities to app roles, in the portal
+(Enterprise applications > `<app> API (<env>)` > Users and groups) or with Graph:
+
+```
+api=$(az ad sp list --display-name "<app> API (dev)" --query "[0].id" -o tsv)
+role=$(az ad sp show --id "$api" --query "appRoles[?value=='Orders.Auditor'].id" -o tsv)
+user=$(az ad user show --id <user@your-tenant> --query id -o tsv)
+az rest --method POST --uri "https://graph.microsoft.com/v1.0/servicePrincipals/$api/appRoleAssignedTo" \
+  --body "{\"principalId\":\"$user\",\"resourceId\":\"$api\",\"appRoleId\":\"$role\"}"
+```
+
+The user gets the role in tokens issued after the assignment.
+
+A client app of your own, such as a UI, is pre-authorized for the scopes it needs so users aren't asked to consent.
+List it per environment in the AppHost's `appsettings.json`. The deploy rejects an app ID that isn't a GUID or a scope no
+module declares. Leave out scopes the client doesn't need, such as `Orders.Audit.Read`: Entra puts every
+pre-authorized scope in the client's tokens.
+
+```json
+"Entra": {
+  "Environments": {
+    "Prod": {
+      "PreAuthorizedClients": [
+        { "AppId": "<client app ID>", "Scopes": [ "Orders.Read", "Orders.Write" ] }
+      ]
+    }
+  }
+}
+```
+
 Each environment gets alerts, an action group and a "FakeSurveyGenerator overview" dashboard (Azure Monitor > Dashboards with
 Grafana). Every alert links to its section in `docs/runbooks.md`. Optional settings, as GitHub Environment variables
 (or environment variables for a local `aspire deploy`):
@@ -192,6 +243,11 @@ Grafana). Every alert links to its section in `docs/runbooks.md`. Optional setti
 - `Parameters__alert_webhook` (prod): a webhook for an incident tool.
 - `Parameters__sql_vcores`, `Parameters__api_max_replicas`, `Parameters__worker_max_replicas`,
   `Parameters__log_retention_days`, `Parameters__ingestion_alert_mb`, `Parameters__messages_per_replica`.
+
+These are plain settings the AppHost reads (GitHub variable names allow only letters, digits and underscores). An Aspire
+parameter you add needs a name of letters, digits and hyphens; read a `Parameters__snake_case` variable into it with
+`builder.AddParameterFromConfiguration("kebab-name", "Parameters:snake_case")`, as the dev IP allow list does. A missing
+parameter only shows at deploy time, because `aspire publish` skips it.
 
 `docs/data-handling.md` lists where personal data goes and how long it stays.
 
@@ -203,3 +259,10 @@ dotnet scripts/teardown.cs -- --environment dev --subscription <id>
 ```
 
 Every script takes `--what-if`, which prints the plan and changes nothing, and `--help`.
+
+## Template provenance
+
+`.boring.json` records how this repository was generated: the Boring .NET FakeSurveyGenerator template version and commit, the
+name and the switches. Keep it. A future upgrade script will regenerate the old and new template versions with these
+values and merge the difference into the repository. A repository generated from a template installed from its
+folder, not from a package, records version `0.0.0-source` and no commit.

@@ -17,6 +17,8 @@ dotnet new boring -n FakeSurveyGenerator -o experiments/boring-starter --sample-
 dotnet new boring-module -n Surveys --allow-scripts yes
 ```
 
+On 2026-12-11 the scaffold was regenerated from starter `7f2f733` (`32ed9cec`, on top of `4117eb11`) and merged in; see [the retrospective](retrospective.md#refresh-to-starter-7f2f733). `git diff 32ed9cec -- experiments/boring-starter` now shows FSG's changes to the current starter output.
+
 `git diff 1db54507 -- experiments/boring-starter` shows every change made after generation. `1db54507` is the plain scaffold commit, `4117eb11` adds the module, and `6e74ff46` removes the starter's comments.
 
 ## Verification

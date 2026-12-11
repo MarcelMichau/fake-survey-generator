@@ -16,17 +16,19 @@ partial class SurveysDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209155308_AddSurveyDomain";
+    public override string LastMigrationId => "20261211112910_OutboxSequence";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
             .HasDefaultSchema("surveys")
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+        modelBuilder.HasSequence("OutboxSequence");
 
         modelBuilder.HasSequence("SurveyIds", "surveys")
             .IncrementsBy(10);
@@ -54,11 +56,14 @@ partial class SurveysDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("FakeSurveyGenerator.Messaging.OutboxMessage", b =>
             {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uniqueidentifier");
+                b.Property<long>("SequenceNumber")
+                    .HasColumnType("bigint");
 
                 b.Property<int>("Attempts")
                     .HasColumnType("int");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<string>("InitiatedBy")
                     .IsRequired()
@@ -74,8 +79,8 @@ partial class SurveysDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("OrderingKey")
                     .IsRequired()
-                    .HasMaxLength(200)
-                    .HasColumnType("nvarchar(200)");
+                    .HasMaxLength(128)
+                    .HasColumnType("nvarchar(128)");
 
                 b.Property<string>("Payload")
                     .IsRequired()
@@ -93,9 +98,12 @@ partial class SurveysDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(200)
                     .HasColumnType("nvarchar(200)");
 
-                b.HasKey("Id");
+                b.HasKey("SequenceNumber");
 
-                b.HasIndex("OccurredAt")
+                b.HasIndex("Id")
+                    .IsUnique();
+
+                b.HasIndex("SequenceNumber")
                     .HasDatabaseName("IX_OutboxMessages_Unsent")
                     .HasFilter("[SentAt] IS NULL");
 

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Identity.Web;
 
@@ -19,33 +20,52 @@ public static class Permissions
         where TBuilder : IEndpointConventionBuilder
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(permission);
-
-        var required = new RequiredPermissionMetadata(permission, userRole);
-        builder
-            .RequireAuthorization()
-            .RequireScopeOrAppPermission([required.Scope], [required.AppRole])
-            .WithMetadata(required);
-
         if (userRole is not null)
         {
-            builder.RequireAuthorization(policy => policy
-                .RequireAuthenticatedUser()
-                .RequireAssertion(context => TokenActor.IsDelegated(context.User)
-                    ? HasScope(context.User, required.Scope) && HasRole(context.User, userRole)
-                    : HasRole(context.User, required.AppRole)));
+            ArgumentException.ThrowIfNullOrWhiteSpace(userRole);
         }
 
-        return builder;
+        var required = new RequiredPermissionMetadata(permission, userRole);
+        return builder
+            .RequireAuthorization(PolicyFor(required))
+            .WithMetadata(required);
     }
 
-    private static bool HasScope(ClaimsPrincipal user, string scope) =>
-        user.Claims.Where(claim => claim.Type is ClaimConstants.Scp or ClaimConstants.Scope)
-            .SelectMany(claim => claim.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-            .Contains(scope, StringComparer.Ordinal);
-
-    public static bool HasRole(ClaimsPrincipal user, string role)
+    public static AuthorizationPolicy PolicyFor(RequiredPermissionMetadata required)
     {
-        ArgumentNullException.ThrowIfNull(user);
-        return user.HasClaim(claim => claim.Type is ClaimConstants.Roles or ClaimTypes.Role && claim.Value == role);
+        ArgumentNullException.ThrowIfNull(required);
+
+        var policy = new AuthorizationPolicyBuilder()
+            .RequireAuthenticatedUser()
+            .AddRequirements(new ScopeOrAppPermissionAuthorizationRequirement([required.Scope], [required.AppRole]));
+        if (required.UserRole is { } userRole)
+        {
+            policy.AddRequirements(new UserRoleRequirement(userRole));
+        }
+
+        return policy.Build();
     }
+}
+
+public sealed class UserRoleRequirement(string userRole) : AuthorizationHandler<UserRoleRequirement>, IAuthorizationRequirement
+{
+    public string UserRole { get; } = userRole;
+
+    protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, UserRoleRequirement requirement)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(requirement);
+
+        if (!TokenActor.IsDelegated(context.User) || HasRole(context.User, requirement.UserRole))
+        {
+            context.Succeed(requirement);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private static bool HasRole(ClaimsPrincipal user, string role) =>
+        user.HasClaim(claim => claim.Type is ClaimConstants.Roles or ClaimConstants.Role or ClaimTypes.Role && claim.Value == role);
+
+    public override string ToString() => $"Delegated callers need the {UserRole} role.";
 }

@@ -17,4 +17,17 @@ public sealed class SurveysPermissionsTests
     [TestMethod]
     public void All_IncludesTheAuditPermission() =>
         CollectionAssert.Contains(SurveysPermissions.All.ToList(), SurveysPermissions.AuditRead);
+
+    [TestMethod]
+    public void Roles_EveryRole_IsNamedAfterTheModule()
+    {
+        foreach (var role in SurveysRoles.All)
+        {
+            Assert.StartsWith("Surveys.", role);
+        }
+    }
+
+    [TestMethod]
+    public void Roles_IncludeTheAuditor() =>
+        CollectionAssert.Contains(SurveysRoles.All.ToList(), SurveysRoles.Auditor);
 }

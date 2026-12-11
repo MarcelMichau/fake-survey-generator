@@ -10,7 +10,7 @@ public interface IIntegrationEventHandler<in TEvent> where TEvent : IIntegration
 
 public sealed record Handled;
 
-public sealed record RetryLater(string Reason);
+public sealed record RetryLater(string Reason, TimeSpan? After = null);
 
 public sealed record Poison(string Reason);
 

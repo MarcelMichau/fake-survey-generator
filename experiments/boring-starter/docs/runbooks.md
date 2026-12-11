@@ -63,23 +63,31 @@ environment: `/health/ready` must answer 200 and a protected endpoint 401 withou
 (`fakesurveygenerator.outbox.oldest_pending_age`). Integration events aren't reaching Service Bus, so other modules are behind.
 
 **What to do:**
-1. Is the Worker running? Its replicas, and `Relaying the <module> outbox failed` warnings in its logs.
+1. Is the Worker running? Its replicas, and `Relaying the <module> outbox failed; retrying in <delay>` warnings in its
+   logs. The relay backs off while it fails, doubling up to a minute between attempts.
 2. Service Bus unreachable or throttled: the relay's `send <topic>` spans fail. Check the namespace's health and the
    Worker identity's Data Sender role.
-3. One row failing again and again (`LastError` on the row in `<module>.OutboxMessages`): a message too large or
-   malformed. Rows go out in order, so it blocks the module's later events. Fix the cause; the relay retries the row.
+3. One row failing again and again (`LastError` on the oldest unsent row in `<module>.OutboxMessages`, by
+   `SequenceNumber`). Rows go out in order, so it blocks the module's later events. Oversized payloads and ordering
+   keys longer than 128 characters are rejected when written, so look for something else (a namespace setting, a
+   property Service Bus refuses). Fix the cause; the relay retries the row.
 
 ## Dead letters
 
-**Alert:** a subscription has dead-lettered messages (`DeadletteredMessages` by entity). A consumer gave up on them:
-poison messages, or `MaxDeliveryCount` (10) exceeded.
+**Alert:** a subscription has dead-lettered messages (`DeadletteredMessages` by entity). A consumer gave up on them.
+The dead-letter reason says why:
+- `poison`: the message can never be handled as it is (unknown subject, unreadable body, or the handler said so).
+- `retries-exhausted`: it kept failing through every delayed redelivery (`Messaging:RedeliveryIntervals`, by default
+  1, 5 and 15 minutes); the description is the last failure. Something was down or broken for longer than that.
+- `MaxDeliveryCountExceeded`: on an ordered (session) subscription, ten failed deliveries; elsewhere, the Worker
+  crashed or lost the message's lock repeatedly.
 
 **What to do:**
 1. Look without changing anything (Service Bus Explorer in the portal, or the replay job's dry run, below). The
    dead-letter reason says why.
 2. Fix the cause (a bug, a missing record, a dependency that was down).
 3. Replay: [Dead-letter replay](#dead-letter-replay). A message already handled is completed as a duplicate by the
-   consumer's inbox, so replaying is safe.
+   consumer's inbox, so replaying is safe. A replayed message gets the whole redelivery schedule again.
 
 ## Job failed
 
@@ -144,7 +152,7 @@ and in telemetry as `enduser.id` (data-handling.md).
 ## Dead-letter replay
 
 Replays one subscription's dead letters to that subscription alone, each as a copy that keeps its original message
-ID, so the consumer's inbox handles it at most once.
+ID, so the consumer's inbox handles it at most once. The copy starts the delayed redelivery schedule again.
 
 1. Dry run, which lists what would be replayed, [started with arguments](#start-a-job-with-arguments):
 

@@ -49,9 +49,9 @@ string[] scopes = [SurveysPermissions.Read, SurveysPermissions.Write];
 var start = new ProcessStartInfo("node") { WorkingDirectory = ui, UseShellExecute = false };
 start.ArgumentList.Add("e2e/smoke.mjs");
 start.Environment["SMOKE_BASE_URL"] = http.BaseAddress!.ToString();
-start.Environment["SMOKE_TOKEN"] = TestTokens.ForUserWithProfile(ApiFactory.NewObjectId(), "Smoke Owner", "smoke.owner@example.test", scopes);
-start.Environment["SMOKE_OTHER_TOKEN"] = TestTokens.ForUserWithProfile(ApiFactory.NewObjectId(), "Smoke Other", "smoke.other@example.test", scopes);
-start.Environment["SMOKE_READ_ONLY_TOKEN"] = TestTokens.ForUserWithProfile(ApiFactory.NewObjectId(), "Smoke Reader", "smoke.reader@example.test", SurveysPermissions.Read);
+start.Environment["SMOKE_TOKEN"] = TestTokens.Create(TestCaller.User(scopes) with { Claims = [new("name", "Smoke Owner"), new("email", "smoke.owner@example.test")] });
+start.Environment["SMOKE_OTHER_TOKEN"] = TestTokens.Create(TestCaller.User(scopes) with { Claims = [new("name", "Smoke Other"), new("email", "smoke.other@example.test")] });
+start.Environment["SMOKE_READ_ONLY_TOKEN"] = TestTokens.Create(TestCaller.User(SurveysPermissions.Read) with { Claims = [new("name", "Smoke Reader"), new("email", "smoke.reader@example.test")] });
 using var browser = Process.Start(start) ?? throw new InvalidOperationException("Could not start node.");
 try
 {

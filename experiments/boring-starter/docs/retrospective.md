@@ -33,12 +33,56 @@ In rough order of value to a project like FSG:
 6. **Fix small defaults.** Strict number handling, a public idempotency lease, test tokens with arbitrary claims, `--claim` on `dev-token.cs`, an options class instead of binding experimental resilience types, hyphenated Aspire parameter names in examples, and complete role names and providers in `bootstrap.cs`.
 7. **Keep the starter's rationale out of source.** A generated `docs/adr` set instead of explanatory comments would suit projects with FSG's comment rule, and arguably every project, since comments rot faster than decisions do.
 
+## Refresh to starter `7f2f733`
+
+Date: 2026-12-11. The starter took the improvements above that it could take as source (MarcelMichau/boring-dotnet-starter#9: phases 7d, 7e and 7f), and the experiment was brought up to date with them.
+
+### How the refresh went without an upgrade script
+
+1. Packed `Boring.Templates` from the original commit (`7ef581b`) and the new one (`7f2f733`), each into its own template hive, and generated both with the original switches: `dotnet new boring -n FakeSurveyGenerator --sample-module false --workflows false --ci none`, then `boring-module -n Surveys`.
+2. Checked the method: the old output matched the scaffold commit `4117eb11` apart from that commit's manual steps (the `ModuleCatalog` entry, the accepted OpenAPI snapshot and lock files) and freshly random `UserSecretsId`s.
+3. Committed the new output on top of `4117eb11` (`32ed9cec`), with those manual steps replayed and the old `UserSecretsId`s, lock files and OpenAPI snapshot kept. Then merged it into the experiment branch, so git's merge base is the old scaffold and only the template's changes arrive.
+
+46 changed files merged cleanly and 16 conflicted. Every conflict was in a file FSG had edited for an item the starter now covers, which is what you would expect. Reintroduced source comments were nearly a non-issue: where FSG had deleted a comment and the template didn't touch that line, the merge kept the deletion. Only two comments came back, both inside conflict hunks.
+
+Three things went wrong, and an upgrade script would need to handle each:
+
+- **Schema changes arrive as edits to the initial migration.** The starter now orders the outbox by a sequence (`OutboxSequence`, `SequenceNumber` primary key) and made that change by editing the module template's first migration in place. The edit merged *cleanly* into FSG's own `InitialSurveys` migration, which a real database has already applied, and integration tests then failed with "There is already an object named 'surveys.OutboxSequence'". The fix was to keep FSG's migrations and add `OutboxSequence`. The scaffolded migration added the new key column with default `0`, which fails as soon as two unsent rows exist, so it now backfills from the sequence. An upgrade script must treat migration files as never-merge, and the starter should ship building-block schema changes with release notes rather than migration edits.
+- **A building-block API changed under module code.** `Outbox.Add` became `Outbox.AddAsync`, so FSG's publisher stopped compiling. A one-line fix, but a package bump would show the same break.
+- **Generation isn't reproducible from `.boring.json` alone.** The file records the template version and switches. It doesn't record the `boring-module` runs, the manual steps after generation, or the `UserSecretsId`s, and the packed template leaves out lock files that the folder install included. Each of these had to be dealt with by hand before the diff was clean.
+
+The merge approach itself worked, and it leaves the regenerated scaffold commit as the next refresh's merge base. That is direct evidence for building the `upgrade` script on the cruft/copier model. The script should record module generations in `.boring.json`, keep existing `UserSecretsId`s, exclude migrations and lock files from the merge, and print the starter's breaking changes.
+
+After the fixes, `scripts/verify.sh` passed in full: comment lint, build, 92 Surveys unit, 57 building-block, 54 architecture, 11 contract, 52 SQL integration and 4 system tests, the UI contract check, 176 UI tests, the browser smoke and the API image. Nothing was deployed: the `dev` environment stays torn down.
+
+### What FSG could delete
+
+| Before the refresh | After |
+| --- | --- |
+| 29 starter files edited, +207/−55 lines | 19 files, +63/−40, most of them comment removals |
+| Issuer split inside `ApiPlatform.AddAuthentication` | `CustomerIdentity.cs` in the Api host (63 lines), passed to `AddApiPlatform(...)` |
+| Role-aware policy in FSG's edited `Permissions.cs` | The starter's `RequirePermission(SurveysPermissions.AuditRead, SurveysRoles.Auditor)` |
+| `SurveysPermissions.Auditor`, `IModule.UserRoles`, `ModuleCatalog.UserRoles` added by FSG | `SurveysRoles` and the starter's user roles, which the architecture rules and `entra.bicep` now use |
+| `ForUserWithProfile`, `ForUserWithRoles`, `CreateUserClientWithProfile`, `CreateUserClientWithRoles` | `TestCaller.User(...) with { Claims = [...] }` or `{ UserRoles = [...] }` |
+| `dev-token.cs --email` | `--claim name=... --claim email=...` |
+| Docs authority, public idempotency lease and strict numbers as FSG edits | The starter's own (FSG's lease edit merged as identical) |
+
+FSG had already switched to strict number handling, so the OpenAPI document and the generated TypeScript types didn't lose any `| string` variants. The only OpenAPI change is a description on the audit endpoint saying delegated callers need the auditor role.
+
+### Friction that remains
+
+- **Identity model (expected).** `Entra:Environments:<env>:PreAuthorizedClients` takes fixed app IDs from `appsettings.json`, but FSG's workforce UI client is registered in the same deployment, so its ID is only a Bicep output. `entra-preauth.bicep` therefore keeps an FSG `uiClientId` parameter. `entra.bicep` keeps the UI app and the `email` optional claim, `Identity.cs` keeps its `workforceSignIn` switch, and `TestTokens` keeps a customer issuer because `TestTokens.Create` always signs as the one test issuer.
+- **UI hosting (expected).** The endpoint rule still needs FSG's `/client-config.json` exemption.
+- **New: the authorization matrix and route constraints.** `AuthorizationMatrix.PathFor` filled every route parameter with a GUID. FSG's `/{id:int}` routes then answered 404 before authorization ran, and the starter's new `AuthorizationPolicyTests` failed. FSG now fills a parameter with a value its constraint accepts. The starter should take that fix.
+- **New: endpoints only users may call.** With the `arrangeAuthorizedCaller` hook registering users, the matrix passes every user case on every survey endpoint. It still can't cover them, though, because `RequirePermission` always admits the `.All` app role, and FSG's handlers then refuse services with `403 surveys.user-required`. The matrix can't tell that domain 403 from an authorization 403, and the write endpoints passed only because validation fails before the user check. The matrix stays on the audit endpoint until the starter can declare an endpoint delegated-only.
+- **Minor.** The generated README's examples use the `Orders` sample module even when it was generated with `--sample-module false`.
+
 ## Better or worse off
 
 | Area | FSG today | On the starter | Net |
 | --- | --- | --- | --- |
 | Structure | `Api`, `Application`, `Worker`; one 2,864-line `Application` project holding domain, features and infrastructure | Hosts, building blocks and a Surveys module of vertical slices behind a contracts project; boundaries checked by 46 architecture tests | Better, at the cost of 12 production projects instead of 5 |
-| Code owned | 3,985 lines of production C# | 7,580, of which 5,762 are starter platform and hosts | Worse in volume: the platform becomes FSG's to maintain, and later starter fixes don't flow into a project generated from a `dotnet new` template |
+| Code owned | 3,985 lines of production C# | 7,580, of which 5,762 are starter platform and hosts | Worse in volume: the platform becomes FSG's to maintain. Later starter fixes can flow in by regenerating and merging (see the refresh above), though not yet with a script |
 | HTTP contract | `/api/...`, 422 for validation and domain failures, no idempotency, unconditional deletes, 403 when deleting another user's survey | Versioned `/v1`, ProblemDetails with codes, required idempotency keys, `If-Match` deletes, 404 concealment | Better, but a breaking change for any existing consumer |
 | Domain and events | Recalculable surveys; best-effort post-save events (FSG ADR 0001) | One factory, votes fixed at creation; `SurveyCreatedV1` in a transactional outbox | Better reliability; recalculation is gone (experiment ADR 0003) |
 | Dependencies | Dapr, Redis, Auth0, Duende IdentityModel, FluentValidation, CSharpFunctionalExtensions, Dapper | The starter's set: Microsoft.Identity.Web, built-in validation, discriminated unions | Better: fewer third-party libraries and no Dapr sidecar |
@@ -54,4 +98,4 @@ In rough order of value to a project like FSG:
 - **Moving data and users.** Integer IDs make an import possible, but the schema differs, and Auth0 users need linking by verified email (experiment ADR 0016).
 - **Google sign-in** in External ID.
 - **Cost.** The `dev` environment's daily cost was never measured before teardown. Cost analysis still holds the history.
-- **Owning the platform.** Deciding to adopt means accepting the starter's 5,800 lines as FSG code, and deciding whether to track upstream starter changes by hand.
+- **Owning the platform.** Deciding to adopt means accepting the starter's 5,800 lines as FSG code, and deciding how to track upstream starter changes. The `7f2f733` refresh showed that merging a regenerated scaffold works by hand; an `upgrade` script would make it routine.

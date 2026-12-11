@@ -63,17 +63,19 @@ root.SetAction(async (parse, cancellationToken) =>
     Out.Detail($"OIDC subject {subject}");
     var published = AspireRoles.Published(env);
     var roles = published.Roles;
-    Out.Detail($"roles the AppHost grants ({roles.Count}): {string.Join(", ", roles.Select(Plan.RoleName))}");
+    var whatIfOnly = parse.GetValue(whatIf);
+    var credential = new DefaultAzureCredential(new DefaultAzureCredentialOptions { TenantId = tenantId.ToString() });
+    var arm = new ArmClient(credential, subscriptionId.ToString());
+    var roleName = whatIfOnly ? Plan.RoleName : await Arm.RoleNamesAsync(arm, subscriptionId, roles, cancellationToken);
+    Out.Detail($"roles the AppHost grants ({roles.Count}): {string.Join(", ", roles.Select(roleName))}");
     Out.Detail($"resource providers it needs ({published.ResourceProviders.Count}): {string.Join(", ", published.ResourceProviders)}");
     plan.Print(subject, roles);
-    if (parse.GetValue(whatIf))
+    if (whatIfOnly)
     {
         Out.Step("What-if: nothing was changed.");
         return 0;
     }
 
-    var credential = new DefaultAzureCredential(new DefaultAzureCredentialOptions { TenantId = tenantId.ToString() });
-    var arm = new ArmClient(credential, subscriptionId.ToString());
     var sub = arm.GetSubscriptionResource(SubscriptionResource.CreateResourceIdentifier(subscriptionId.ToString()));
 
     Out.Step($"1. Resource providers and resource group {plan.ResourceGroup}");
@@ -129,6 +131,7 @@ static async Task<int> CheckRolesAsync(Plan plan, Guid tenantId, CancellationTok
     var group = arm.GetResourceGroupResource(ResourceGroupResource.CreateResourceIdentifier(plan.Subscription.ToString(), plan.ResourceGroup));
     var identity = (await group.GetUserAssignedIdentityAsync(plan.IdentityName, cancellationToken)).Value;
     var allowed = await Arm.AllowedRolesAsync(group, identity.Data.PrincipalId!.Value, cancellationToken);
+    var roleName = await Arm.RoleNamesAsync(arm, plan.Subscription, roles, cancellationToken);
 
     var missing = roles.Where(role => !allowed.Contains(role)).ToList();
     if (missing.Count == 0)
@@ -139,7 +142,7 @@ static async Task<int> CheckRolesAsync(Plan plan, Guid tenantId, CancellationTok
 
     foreach (var role in missing)
     {
-        Out.Warn($"The AppHost grants {Plan.RoleName(role)} ({role}), which {plan.IdentityName} may not assign.");
+        Out.Warn($"The AppHost grants {roleName(role)} ({role}), which {plan.IdentityName} may not assign.");
     }
 
     Out.Warn($"Rerun `dotnet scripts/bootstrap.cs -- --environment {plan.Environment} ...` as someone who can assign roles, then deploy again.");
@@ -248,6 +251,25 @@ static partial class AspireRoles
 
 static class Arm
 {
+    public static async Task<Func<string, string>> RoleNamesAsync(ArmClient arm, Guid subscription, IEnumerable<string> roles, CancellationToken cancellationToken)
+    {
+        var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var role in roles)
+        {
+            try
+            {
+                var id = new ResourceIdentifier($"/subscriptions/{subscription}/providers/Microsoft.Authorization/roleDefinitions/{role}");
+                names[role] = (await arm.GetAuthorizationRoleDefinitionResource(id).GetAsync(cancellationToken)).Value.Data.RoleName;
+            }
+            catch (Exception error) when (error is RequestFailedException or AuthenticationFailedException)
+            {
+                return Plan.RoleName;
+            }
+        }
+
+        return role => names.GetValueOrDefault(role) ?? Plan.RoleName(role);
+    }
+
     public static async Task EnsureProvidersRegisteredAsync(SubscriptionResource subscription, IEnumerable<string> providers, CancellationToken cancellationToken)
     {
         foreach (var name in providers)

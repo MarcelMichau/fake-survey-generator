@@ -32,33 +32,38 @@ public static class TestTokens
         ["Authentication:Schemes:ExternalId:SigningKeys:0:Value"] = Convert.ToBase64String(CustomerSigningKey),
     };
 
-    public static string ForCustomer(string objectId, IEnumerable<string> roles, params string[] scopes) =>
-        Create(objectId, [
-            .. scopes.Length == 0 ? [] : new[] { new Claim("scp", string.Join(' ', scopes)) },
-            .. roles.Select(role => new Claim("roles", role)),
-        ], CustomerIssuer, CustomerSigningKey);
-
-    public static string ForUserWithRoles(string objectId, IEnumerable<string> roles, params string[] scopes) =>
-        Create(objectId, [new Claim("scp", string.Join(' ', scopes)), .. roles.Select(role => new Claim("roles", role))]);
+    private static readonly HashSet<string> s_reservedClaims = ["oid", "sub", "azp", "scp", "roles", "aud", "iss"];
 
     public static string ForUser(string objectId, params string[] scopes) =>
-        Create(objectId, [new Claim("scp", string.Join(' ', scopes))]);
-
-    public static string ForUserWithProfile(string objectId, string? name, string? email, params string[] scopes) =>
-        Create(objectId, [
-            new Claim("scp", string.Join(' ', scopes)),
-            .. name is null ? [] : new[] { new Claim("name", name) },
-            .. email is null ? [] : new[] { new Claim("email", email) },
-        ]);
+        Create(new TestCaller { ObjectId = objectId, Scopes = scopes });
 
     public static string ForService(string objectId, params string[] roles) =>
-        Create(objectId, [.. roles.Select(role => new Claim("roles", role))]);
+        Create(new TestCaller { ObjectId = objectId, AppRoles = roles });
 
-    private static string Create(string objectId, IEnumerable<Claim> permissions) => Create(objectId, permissions, Issuer, SigningKey);
+    public static string Create(TestCaller caller) => Create(caller, Issuer, SigningKey);
 
-    private static string Create(string objectId, IEnumerable<Claim> permissions, string issuer, byte[] signingKey)
+    public static string ForCustomer(TestCaller caller) => Create(caller, CustomerIssuer, CustomerSigningKey);
+
+    private static string Create(TestCaller caller, string issuer, byte[] signingKey)
     {
-        List<Claim> claims = [new("oid", objectId), new("sub", objectId), new("azp", ClientAppId), .. permissions];
+        ArgumentNullException.ThrowIfNull(caller);
+        if (caller.Scopes.Count > 0 && caller.AppRoles.Count > 0)
+        {
+            throw new ArgumentException("A test caller is a user (scopes) or a service (app roles), not both.", nameof(caller));
+        }
+
+        if (caller.Claims.FirstOrDefault(claim => s_reservedClaims.Contains(claim.Type)) is { } reserved)
+        {
+            throw new ArgumentException($"Set '{reserved.Type}' through TestCaller's ObjectId, Scopes, AppRoles or UserRoles, not Claims.", nameof(caller));
+        }
+
+        List<Claim> claims =
+        [
+            new("oid", caller.ObjectId), new("sub", caller.ObjectId), new("azp", ClientAppId),
+            .. caller.Scopes.Count > 0 ? [new Claim("scp", string.Join(' ', caller.Scopes))] : Array.Empty<Claim>(),
+            .. caller.AppRoles.Concat(caller.UserRoles).Select(role => new Claim("roles", role)),
+            .. caller.Claims,
+        ];
 
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {

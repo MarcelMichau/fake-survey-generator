@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Asp.Versioning;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -14,7 +16,6 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.Identity.Web;
-using Microsoft.IdentityModel.JsonWebTokens;
 using Scalar.AspNetCore;
 using FakeSurveyGenerator.Modularity;
 using FakeSurveyGenerator.Modularity.Audit;
@@ -30,18 +31,18 @@ public static class ApiPlatform
 {
     public const string PerCallerRateLimitPolicy = "per-caller";
 
-    public const string CustomerScheme = "ExternalId";
-
-    private const string TokenScheme = "Token";
-
     public static readonly ApiVersion V1 = new(1);
 
-    public static TBuilder AddApiPlatform<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
+    public static TBuilder AddApiPlatform<TBuilder>(this TBuilder builder, Action<AuthenticationBuilder>? configureAuthentication = null)
+        where TBuilder : IHostApplicationBuilder
     {
         ArgumentNullException.ThrowIfNull(builder);
         var services = builder.Services;
 
-        services.AddOptions<ApiOptions>().BindConfiguration(ApiOptions.SectionName).ValidateOnStart();
+        services.AddOptions<ApiOptions>().BindConfiguration(ApiOptions.SectionName)
+            .Validate(options => options.Docs.OAuth.Authority is not { } authority || authority is { IsAbsoluteUri: true, Scheme: "https" },
+                "Api:Docs:OAuth:Authority must be an absolute https URL, for example https://contoso.ciamlogin.com/<tenant-id>.")
+            .ValidateOnStart();
         services.AddSingleton<IValidateOptions<ApiOptions>, ApiOptionsValidator>();
         services.AddHttpContextAccessor();
         services.AddCurrentActor();
@@ -50,7 +51,7 @@ public static class ApiPlatform
         services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
             context.ProblemDetails.Extensions.TryAdd("traceId", Activity.Current?.TraceId.ToHexString() ?? context.HttpContext.TraceIdentifier));
 
-        AddAuthentication(builder);
+        AddAuthentication(builder, configureAuthentication);
         services.AddRequiredScopeOrAppPermissionAuthorization();
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
@@ -77,7 +78,10 @@ public static class ApiPlatform
 
         services.AddValidation();
         services.ConfigureHttpJsonOptions(options =>
-            options.SerializerOptions.TypeInfoResolverChain.Insert(0, AuditTrail.JsonTypeInfoResolver));
+        {
+            options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+            options.SerializerOptions.TypeInfoResolverChain.Insert(0, AuditTrail.JsonTypeInfoResolver);
+        });
 
         AddRateLimiting(services);
         services.AddRequestTimeouts();
@@ -170,11 +174,9 @@ public static class ApiPlatform
         return endpoints;
     }
 
-    private static void AddAuthentication(IHostApplicationBuilder builder)
+    private static void AddAuthentication(IHostApplicationBuilder builder, Action<AuthenticationBuilder>? configure)
     {
-        var customerIssuer = builder.Configuration[$"Authentication:Schemes:{CustomerScheme}:ValidIssuer"];
-        var splitByIssuer = !string.IsNullOrWhiteSpace(customerIssuer);
-        var authentication = builder.Services.AddAuthentication(splitByIssuer ? TokenScheme : JwtBearerDefaults.AuthenticationScheme);
+        var authentication = builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme);
         if (!string.IsNullOrWhiteSpace(builder.Configuration["AzureAd:ClientId"]))
         {
             authentication.AddMicrosoftIdentityWebApi(builder.Configuration, "AzureAd");
@@ -184,47 +186,7 @@ public static class ApiPlatform
             authentication.AddJwtBearer();
         }
 
-        if (!splitByIssuer)
-        {
-            return;
-        }
-
-        authentication
-            .AddPolicyScheme(TokenScheme, null, options => options.ForwardDefaultSelector = http =>
-                string.Equals(IssuerOf(http.Request), customerIssuer, StringComparison.Ordinal) ? CustomerScheme : JwtBearerDefaults.AuthenticationScheme)
-            .AddJwtBearer(CustomerScheme);
-        builder.Services.PostConfigure<JwtBearerOptions>(CustomerScheme, options =>
-            RequireTokenKind(options, delegated: true, "Customer identity tokens must be delegated user tokens."));
-        builder.Services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
-            RequireTokenKind(options, delegated: false, "Workforce tokens are accepted only for services."));
-    }
-
-    private static void RequireTokenKind(JwtBearerOptions options, bool delegated, string failure)
-    {
-        options.Events ??= new JwtBearerEvents();
-        var validated = options.Events.OnTokenValidated;
-        options.Events.OnTokenValidated = async context =>
-        {
-            await validated(context);
-            if (context.Result is null && context.Principal is { } principal && TokenActor.IsDelegated(principal) != delegated)
-            {
-                context.Fail(failure);
-            }
-        };
-    }
-
-    private static string? IssuerOf(HttpRequest request)
-    {
-        var header = request.Headers.Authorization.ToString();
-        const string prefix = "Bearer ";
-        if (!header.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-        {
-            return null;
-        }
-
-        var token = header[prefix.Length..].Trim();
-        var handler = new JsonWebTokenHandler();
-        return handler.CanReadToken(token) ? handler.ReadJsonWebToken(token).Issuer : null;
+        configure?.Invoke(authentication);
     }
 
     private static void AddRateLimiting(IServiceCollection services)

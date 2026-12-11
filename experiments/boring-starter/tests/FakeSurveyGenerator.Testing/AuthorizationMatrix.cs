@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text;
 using Microsoft.AspNetCore.Routing;
@@ -8,7 +9,11 @@ namespace FakeSurveyGenerator.Testing;
 
 public static class AuthorizationMatrix
 {
-    public static async Task<IReadOnlyList<string>> RunAsync(ApiFactory api, string routePrefix, CancellationToken cancellationToken)
+    public static Task<IReadOnlyList<string>> RunAsync(ApiFactory api, string routePrefix, CancellationToken cancellationToken) =>
+        RunAsync(api, routePrefix, arrangeAuthorizedCaller: null, cancellationToken);
+
+    public static async Task<IReadOnlyList<string>> RunAsync(
+        ApiFactory api, string routePrefix, Func<TestCaller, CancellationToken, Task<TestCaller>>? arrangeAuthorizedCaller, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(api);
 
@@ -27,29 +32,40 @@ public static class AuthorizationMatrix
         foreach (var (endpoint, permission) in endpoints)
         {
             var method = endpoint.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods.Single();
-            var path = Path(endpoint);
+            var path = PathFor(endpoint);
 
-            using var anonymous = api.CreateClient();
-            using var unauthorized = api.CreateUserClient("Unrelated.Permission");
-            using var user = permission!.UserRole is { } role
-                ? api.CreateUserClientWithRoles(ApiFactory.NewObjectId(), [role], permission.Scope)
-                : api.CreateUserClient(permission.Scope);
-            using var userWithoutRole = api.CreateUserClient(permission.Scope);
-            using var service = api.CreateServiceClient(permission.AppRole);
-            using var userWithRole = api.CreateServiceClient(permission.Scope);
-
-            await Expect(anonymous, "no token", status => status == HttpStatusCode.Unauthorized);
-            await Expect(unauthorized, "token without the permission", status => status == HttpStatusCode.Forbidden);
-            await Expect(userWithRole, "app role equal to the scope name", status => status == HttpStatusCode.Forbidden);
-            if (permission.UserRole is not null)
+            using (var anonymous = api.CreateClient())
             {
-                await Expect(userWithoutRole, $"user with scope {permission.Scope} but not role {permission.UserRole}", status => status == HttpStatusCode.Forbidden);
+                await Expect(anonymous, "no token", allowed: false, HttpStatusCode.Unauthorized);
             }
 
-            await Expect(user, $"user with scope {permission.Scope}{(permission.UserRole is null ? "" : $" and role {permission.UserRole}")}", status => status is not (HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden));
-            await Expect(service, $"service with app role {permission.AppRole}", status => status is not (HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden));
+            await ExpectCaller(TestCaller.User("Unrelated.Permission"), allowed: false);
+            await ExpectCaller(TestCaller.Service(permission!.Scope), allowed: false);
+            if (permission.UserRole is { } userRole)
+            {
+                await ExpectCaller(TestCaller.User(permission.Scope), allowed: false);
+                await ExpectCaller(TestCaller.User("Unrelated.Permission") with { UserRoles = [userRole] }, allowed: false);
+                await ExpectCaller(TestCaller.User(permission.Scope) with { UserRoles = [userRole] }, allowed: true);
+            }
+            else
+            {
+                await ExpectCaller(TestCaller.User(permission.Scope), allowed: true);
+            }
 
-            async Task Expect(HttpClient client, string caller, Func<HttpStatusCode, bool> ok)
+            await ExpectCaller(TestCaller.Service(permission.AppRole), allowed: true);
+
+            async Task ExpectCaller(TestCaller caller, bool allowed)
+            {
+                if (allowed && arrangeAuthorizedCaller is not null)
+                {
+                    caller = await arrangeAuthorizedCaller(caller, cancellationToken);
+                }
+
+                using var client = api.CreateClient(caller);
+                await Expect(client, caller.ToString(), allowed, HttpStatusCode.Forbidden);
+            }
+
+            async Task Expect(HttpClient client, string caller, bool allowed, HttpStatusCode denial)
             {
                 using var request = new HttpRequestMessage(new HttpMethod(method), path);
                 if (method is "POST" or "PUT" or "PATCH")
@@ -58,9 +74,12 @@ public static class AuthorizationMatrix
                 }
 
                 using var response = await client.SendAsync(request, cancellationToken);
-                if (!ok(response.StatusCode))
+                var ok = allowed
+                    ? response.StatusCode is not (HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+                    : response.StatusCode == denial;
+                if (!ok)
                 {
-                    failures.Add($"{method} {path} as {caller}: {(int)response.StatusCode}");
+                    failures.Add($"{method} {path} as {caller}: {(int)response.StatusCode}, expected {(allowed ? "not 401 or 403" : ((int)denial).ToString(CultureInfo.InvariantCulture))}");
                 }
             }
         }
@@ -68,12 +87,23 @@ public static class AuthorizationMatrix
         return failures;
     }
 
-    private static string Path(RouteEndpoint endpoint) =>
+    public static string PathFor(RouteEndpoint endpoint) =>
         "/" + string.Join("/", endpoint.RoutePattern.PathSegments.Select(segment => string.Concat(segment.Parts.Select(part => part switch
         {
             Microsoft.AspNetCore.Routing.Patterns.RoutePatternLiteralPart literal => literal.Content,
             Microsoft.AspNetCore.Routing.Patterns.RoutePatternParameterPart { Name: "version" } => "1",
-            Microsoft.AspNetCore.Routing.Patterns.RoutePatternParameterPart => Guid.NewGuid().ToString(),
+            Microsoft.AspNetCore.Routing.Patterns.RoutePatternParameterPart parameter => SampleValue(parameter),
             _ => "",
         }))));
+
+    private static string SampleValue(Microsoft.AspNetCore.Routing.Patterns.RoutePatternParameterPart parameter)
+    {
+        var constraints = parameter.ParameterPolicies.Select(policy => policy.Content?.Split('(')[0]).ToList();
+        if (constraints.Any(constraint => constraint is "int" or "long" or "min" or "max" or "range"))
+        {
+            return "1";
+        }
+
+        return constraints.Contains("bool") ? "true" : Guid.NewGuid().ToString();
+    }
 }

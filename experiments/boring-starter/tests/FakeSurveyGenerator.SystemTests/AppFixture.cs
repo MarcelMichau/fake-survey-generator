@@ -19,7 +19,12 @@ public static class AppFixture
     public static async Task StartAsync(TestContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken);
+        s_app = await StartupDiagnostics.StartWithOneRetryAsync("The AppHost", _ => StartOnceAsync(context.CancellationToken));
+    }
+
+    private static async Task<DistributedApplication> StartOnceAsync(CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromMinutes(10));
 
         var builder = await DistributedApplicationTestingBuilder.CreateAsync<ApplicationHost>(timeout.Token);
@@ -40,16 +45,23 @@ public static class AppFixture
             }
         });
 
-        s_app = await builder.BuildAsync(timeout.Token);
+        var app = await builder.BuildAsync(timeout.Token);
         try
         {
-            await s_app.StartAsync(timeout.Token);
-            await s_app.ResourceNotifications.WaitForResourceHealthyAsync("api", timeout.Token);
-            await s_app.ResourceNotifications.WaitForResourceAsync("worker", KnownResourceStates.Running, timeout.Token);
+            await app.StartAsync(timeout.Token);
+            await app.ResourceNotifications.WaitForResourceHealthyAsync("api", timeout.Token);
+            await app.ResourceNotifications.WaitForResourceAsync("worker", KnownResourceStates.Running, timeout.Token);
+            return app;
+        }
+        catch (Exception error) when (!cancellationToken.IsCancellationRequested)
+        {
+            var failure = await StartupDiagnostics.DescribeAsync(app, "The AppHost", error);
+            await app.DisposeAsync();
+            throw failure;
         }
         catch
         {
-            await StopAsync();
+            await app.DisposeAsync();
             throw;
         }
     }

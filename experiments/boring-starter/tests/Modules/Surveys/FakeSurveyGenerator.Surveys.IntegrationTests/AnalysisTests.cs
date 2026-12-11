@@ -78,7 +78,7 @@ public sealed class AnalysisTests
     [TestMethod]
     public async Task Analyze_ReadOnlyTokenOrServiceCaller_Returns403()
     {
-        using var reader = Api.CreateUserClientWithProfile(ApiFactory.NewObjectId(), "Reader", "reader@example.test", SurveysPermissions.Read);
+        using var reader = Api.CreateClient(TestCaller.User(SurveysPermissions.Read) with { Claims = [new("name", "Reader"), new("email", "reader@example.test")] });
         using var service = Api.CreateServiceClient(Modularity.Permissions.AppRoleFor(SurveysPermissions.Write));
 
         using var readOnly = await Post(reader);

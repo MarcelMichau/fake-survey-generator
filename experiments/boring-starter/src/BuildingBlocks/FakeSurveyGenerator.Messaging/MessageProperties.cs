@@ -9,9 +9,11 @@ public static class MessageProperties
 
     public const string TraceParent = "traceparent";
 
-    public const string ReplayTo = "ReplayTo";
+    public const string DeliverTo = "DeliverTo";
 
     public const string OriginalMessageId = "OriginalMessageId";
+
+    public const string RedeliveryCount = "RedeliveryCount";
 }
 
 public static class OutboxMessageMapping

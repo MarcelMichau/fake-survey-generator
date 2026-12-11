@@ -77,7 +77,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get the Surveys module's audit trail, newest first */
+        /**
+         * Get the Surveys module's audit trail, newest first
+         * @description Delegated callers also need the Surveys.Auditor role.
+         */
         get: operations["GetSurveysAudit"];
         put?: never;
         post?: never;

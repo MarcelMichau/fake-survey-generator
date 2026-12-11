@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using FakeSurveyGenerator.Modularity.Idempotency;
@@ -34,8 +35,11 @@ internal sealed class SurveyCaller(HttpClient client, string objectId) : IDispos
 
     public static SurveyCaller New(ApiFactory api, string? name = "Synthetic User", string? email = "synthetic.user@example.test")
     {
-        var objectId = ApiFactory.NewObjectId();
-        return new(api.CreateUserClientWithProfile(objectId, name, email, AllScopes), objectId);
+        var caller = TestCaller.User(AllScopes) with
+        {
+            Claims = [.. name is null ? [] : new Claim[] { new("name", name) }, .. email is null ? [] : new Claim[] { new("email", email) }],
+        };
+        return new(api.CreateClient(caller), caller.ObjectId);
     }
 
     public static async Task<SurveyCaller> RegisteredAsync(ApiFactory api, CancellationToken ct)

@@ -99,7 +99,7 @@ public sealed class RegistrationTests
     [TestMethod]
     public async Task Register_ReadOnlyScope_Returns403()
     {
-        using var reader = SurveysApi.Api.CreateUserClientWithProfile(ApiFactory.NewObjectId(), "Reader", "reader@example.test", SurveysPermissions.Read);
+        using var reader = SurveysApi.Api.CreateClient(TestCaller.User(SurveysPermissions.Read) with { Claims = [new("name", "Reader"), new("email", "reader@example.test")] });
         using var request = new HttpRequestMessage(HttpMethod.Post, "/v1/surveys/registration");
         request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
 

@@ -466,6 +466,7 @@
           "Surveys"
         ],
         "summary": "Get the Surveys module's audit trail, newest first",
+        "description": "Delegated callers also need the Surveys.Auditor role.",
         "operationId": "GetSurveysAudit",
         "parameters": [
           {
