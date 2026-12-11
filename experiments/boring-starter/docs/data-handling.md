@@ -7,7 +7,7 @@ adds personal data.
 
 - **Entra object IDs (`oid`)** of users and services. Pseudonymous, but personal data: they identify a person through
   the directory.
-- **Business data a module classifies** with `[PersonalData]` (Orders: an order's delivery address).
+- **Business data a module classifies** with `[PersonalData]`.
 
 ## Where it goes
 

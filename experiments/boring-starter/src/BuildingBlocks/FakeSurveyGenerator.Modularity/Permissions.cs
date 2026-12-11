@@ -5,7 +5,7 @@ using Microsoft.Identity.Web;
 
 namespace FakeSurveyGenerator.Modularity;
 
-public sealed record RequiredPermissionMetadata(string Permission, string? UserRole = null)
+public sealed record RequiredPermissionMetadata(string Permission, string? UserRole = null, bool DelegatedOnly = false)
 {
     public string Scope => Permission;
 
@@ -16,7 +16,7 @@ public static class Permissions
 {
     public static string AppRoleFor(string permission) => $"{permission}.All";
 
-    public static TBuilder RequirePermission<TBuilder>(this TBuilder builder, string permission, string? userRole = null)
+    public static TBuilder RequirePermission<TBuilder>(this TBuilder builder, string permission, string? userRole = null, bool delegatedOnly = false)
         where TBuilder : IEndpointConventionBuilder
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(permission);
@@ -25,7 +25,7 @@ public static class Permissions
             ArgumentException.ThrowIfNullOrWhiteSpace(userRole);
         }
 
-        var required = new RequiredPermissionMetadata(permission, userRole);
+        var required = new RequiredPermissionMetadata(permission, userRole, delegatedOnly);
         return builder
             .RequireAuthorization(PolicyFor(required))
             .WithMetadata(required);
@@ -37,7 +37,8 @@ public static class Permissions
 
         var policy = new AuthorizationPolicyBuilder()
             .RequireAuthenticatedUser()
-            .AddRequirements(new ScopeOrAppPermissionAuthorizationRequirement([required.Scope], [required.AppRole]));
+            .AddRequirements(new ScopeOrAppPermissionAuthorizationRequirement([required.Scope], required.DelegatedOnly ? [] : [required.AppRole]));
+
         if (required.UserRole is { } userRole)
         {
             policy.AddRequirements(new UserRoleRequirement(userRole));

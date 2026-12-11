@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Net;
 using System.Text;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.Extensions.DependencyInjection;
 using FakeSurveyGenerator.Modularity;
 
@@ -32,7 +34,7 @@ public static class AuthorizationMatrix
         foreach (var (endpoint, permission) in endpoints)
         {
             var method = endpoint.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods.Single();
-            var path = PathFor(endpoint);
+            var path = PathFor(endpoint, api.Services);
 
             using (var anonymous = api.CreateClient())
             {
@@ -52,7 +54,7 @@ public static class AuthorizationMatrix
                 await ExpectCaller(TestCaller.User(permission.Scope), allowed: true);
             }
 
-            await ExpectCaller(TestCaller.Service(permission.AppRole), allowed: true);
+            await ExpectCaller(TestCaller.Service(permission.AppRole), allowed: !permission.DelegatedOnly);
 
             async Task ExpectCaller(TestCaller caller, bool allowed)
             {
@@ -87,12 +89,30 @@ public static class AuthorizationMatrix
         return failures;
     }
 
-    public static string PathFor(RouteEndpoint endpoint) =>
-        "/" + string.Join("/", endpoint.RoutePattern.PathSegments.Select(segment => string.Concat(segment.Parts.Select(part => part switch
+    public static string PathFor(RouteEndpoint endpoint, IServiceProvider services)
+    {
+        ArgumentNullException.ThrowIfNull(endpoint);
+        ArgumentNullException.ThrowIfNull(services);
+        var constraints = services.GetRequiredService<IInlineConstraintResolver>();
+        return "/" + string.Join("/", endpoint.RoutePattern.PathSegments.Select(segment => string.Concat(segment.Parts.Select(part => part switch
         {
-            Microsoft.AspNetCore.Routing.Patterns.RoutePatternLiteralPart literal => literal.Content,
-            Microsoft.AspNetCore.Routing.Patterns.RoutePatternParameterPart { Name: "version" } => "1",
-            Microsoft.AspNetCore.Routing.Patterns.RoutePatternParameterPart => Guid.NewGuid().ToString(),
+            RoutePatternLiteralPart literal => literal.Content,
+            RoutePatternParameterPart { Name: "version" } => "1",
+            RoutePatternParameterPart parameter => ValueFor(parameter, constraints),
             _ => "",
         }))));
+    }
+
+    private static string ValueFor(RoutePatternParameterPart parameter, IInlineConstraintResolver resolver)
+    {
+        var constraints = parameter.ParameterPolicies
+            .Select(policy => policy.ParameterPolicy as IRouteConstraint ?? (policy.Content is { } content ? resolver.ResolveConstraint(content) : null))
+            .OfType<IRouteConstraint>()
+            .ToList();
+        string[] candidates = [Guid.NewGuid().ToString(), "1", "7", "1000000", "true", "2026-01-01", "a"];
+        return candidates.FirstOrDefault(candidate => constraints.All(constraint =>
+                constraint.Match(null, null, parameter.Name, new RouteValueDictionary { [parameter.Name] = candidate }, RouteDirection.IncomingRequest)))
+            ?? throw new InvalidOperationException(
+                $"No sample value satisfies the constraints on route parameter '{parameter.Name}'; give it a value the matrix can use.");
+    }
 }
