@@ -8,7 +8,7 @@ var tailnetHost = builder.Configuration["Tailnet:Host"]?.Trim() is { Length: > 0
 var database = builder.AddSqlServer("sql-server")
     .WithImageRegistry("mcr.microsoft.com")
     .WithImage("mssql/azure-sql-db-server")
-    .WithImageSHA256("2d19877a3d2e3fa1bc189a047513649490dde56e01072c41975c8522f1ae5601")
+    .WithImageSHA256("a3591ad6a6b0e47e768de141cd211c0bef2bf0b739cec0ff21b777894d6b411a")
     .WithDataVolume()
     .AddDatabase("database");
 
