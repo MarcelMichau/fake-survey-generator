@@ -19,22 +19,22 @@ internal static class PlatformJobsRegistration
     public static void AddAuditRetention(IHostApplicationBuilder builder)
     {
         AddJobDatabase(builder);
-        builder.Services.AddOptions<AuditOptions>().BindConfiguration(AuditOptions.SectionName).ValidateOnStart();
-        builder.Services.AddSingleton<IValidateOptions<AuditOptions>, AuditOptionsValidator>();
+        builder.Services.AddOptionsWithValidateOnStart<AuditOptions, AuditOptionsValidator>()
+            .BindConfiguration(AuditOptions.SectionName);
     }
 
     public static void AddAuditErase(IHostApplicationBuilder builder)
     {
         AddJobDatabase(builder);
-        builder.Services.AddOptions<AuditEraseOptions>().BindConfiguration(AuditEraseOptions.SectionName).ValidateOnStart();
-        builder.Services.AddSingleton<IValidateOptions<AuditEraseOptions>, AuditEraseOptionsValidator>();
+        builder.Services.AddOptionsWithValidateOnStart<AuditEraseOptions, AuditEraseOptionsValidator>()
+            .BindConfiguration(AuditEraseOptions.SectionName);
     }
 
     public static void AddDeadLetterReplay(IHostApplicationBuilder builder)
     {
         builder.AddAzureServiceBusClient("messaging");
-        builder.Services.AddOptions<DeadLetterReplayOptions>().BindConfiguration(DeadLetterReplayOptions.SectionName).ValidateOnStart();
-        builder.Services.AddSingleton<IValidateOptions<DeadLetterReplayOptions>, DeadLetterReplayOptionsValidator>();
+        builder.Services.AddOptionsWithValidateOnStart<DeadLetterReplayOptions, DeadLetterReplayOptionsValidator>()
+            .BindConfiguration(DeadLetterReplayOptions.SectionName);
         builder.Services.AddSingleton<DeadLetterReplay>();
     }
 

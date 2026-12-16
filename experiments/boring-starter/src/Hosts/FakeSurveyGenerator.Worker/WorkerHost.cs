@@ -11,6 +11,7 @@ internal static class WorkerHost
     {
         var builder = Host.CreateApplicationBuilder(args);
 
+        builder.AddExternalSecrets(builder.Environment.IsDevelopment());
         builder.AddServiceDefaults();
         builder.AddFeatureFlags();
         builder.AddApplicationCache();

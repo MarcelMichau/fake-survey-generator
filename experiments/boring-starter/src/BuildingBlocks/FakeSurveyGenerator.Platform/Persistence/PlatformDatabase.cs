@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using FakeSurveyGenerator.Modularity.Persistence;
 using FakeSurveyGenerator.Platform.Idempotency;
@@ -24,8 +23,8 @@ public static class PlatformDatabase
     public static IHostApplicationBuilder AddPlatformMigrations(this IHostApplicationBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
-        builder.Services.AddOptions<DatabaseOptions>().BindConfiguration(DatabaseOptions.SectionName).ValidateOnStart();
-        builder.Services.TryAddSingleton<Microsoft.Extensions.Options.IValidateOptions<DatabaseOptions>, DatabaseOptionsValidator>();
+        builder.Services.AddOptionsWithValidateOnStart<DatabaseOptions, DatabaseOptionsValidator>()
+            .BindConfiguration(DatabaseOptions.SectionName);
         return builder.AddPlatformDatabase().AddMigrations<PlatformDbContext>();
     }
 }

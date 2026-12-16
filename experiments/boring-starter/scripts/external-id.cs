@@ -1,4 +1,6 @@
 #!/usr/bin/env -S dotnet --
+#:include shared/Out.cs
+#:include shared/Repository.cs
 #:package System.CommandLine
 #:package Azure.Identity
 #:project ../src/Modules/FakeSurveyGenerator.Modules/FakeSurveyGenerator.Modules.csproj
@@ -153,7 +155,7 @@ static class Tenant
 
         await Az.RunAsync([
             "deployment", "sub", "create", "--subscription", plan.Subscription.ToString(), "--name", $"fsg-external-id-{plan.Environment}",
-            "--location", "southafricanorth", "--template-file", Path.Combine(Paths.Root, "infra", "external-id", "main.bicep"),
+            "--location", "southafricanorth", "--template-file", Path.Combine(Repository.Root(), "infra", "external-id", "main.bicep"),
             "--parameters", $"environmentName={plan.Environment}", $"countryCode={countryCode}", $"dataLocation={dataLocation}",
         ], cancellationToken);
         var created = await FindAsync(plan, cancellationToken) ?? throw new InvalidOperationException("The tenant deployment finished without a tenant.");
@@ -543,16 +545,4 @@ static class Az
 
         throw new InvalidOperationException($"az {string.Join(' ', arguments.Take(3))} failed: {await error}");
     }
-}
-
-static class Paths
-{
-    public static string Root { get; } = Path.GetFullPath(Path.Combine(AppContext.GetData("EntryPointFileDirectoryPath") as string ?? ".", ".."));
-}
-
-static class Out
-{
-    public static void Step(string text) => Console.WriteLine($"==> {text}");
-
-    public static void Detail(string text) => Console.WriteLine($"    {text}");
 }

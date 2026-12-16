@@ -108,6 +108,15 @@
           "YamlDotNet": "18.1.0"
         }
       },
+      "AspNetCore.HealthChecks.Azure.KeyVault.Secrets": {
+        "type": "Transitive",
+        "resolved": "9.0.0",
+        "contentHash": "5NOJKgbHu5GzFuxy8Q1ZAw17uURu00nQM/4CqrD02+Mf4VnXdQIhV254JvvaYCkMg3G2Lxkk4qF4j+J4ddV7MQ==",
+        "dependencies": {
+          "Azure.Security.KeyVault.Secrets": "4.5.0",
+          "Microsoft.Extensions.Diagnostics.HealthChecks": "8.0.11"
+        }
+      },
       "AspNetCore.HealthChecks.AzureServiceBus": {
         "type": "Transitive",
         "resolved": "9.0.0",
@@ -155,6 +164,16 @@
           "Azure.Core": "1.60.0"
         }
       },
+      "Azure.Extensions.AspNetCore.Configuration.Secrets": {
+        "type": "Transitive",
+        "resolved": "1.5.2",
+        "contentHash": "VWmWO1Wij7sGNpDk42DkzriVTZwFG6STI0+bbWoZMOSoaodi3bsOvgznrGooaxpkjtYNLDweM517jqnAiE1cHA==",
+        "dependencies": {
+          "Azure.Core": "1.61.0",
+          "Azure.Security.KeyVault.Secrets": "4.11.0",
+          "Microsoft.Extensions.Configuration": "10.0.10"
+        }
+      },
       "Azure.Messaging.EventGrid": {
         "type": "Transitive",
         "resolved": "5.0.0",
@@ -194,10 +213,18 @@
       },
       "Azure.Security.KeyVault.Certificates": {
         "type": "Transitive",
-        "resolved": "4.6.0",
-        "contentHash": "e2ATU/n2ZDL/S8A8EdrcfKEvKc2BojCrrSpmM+JKnrSTQS32x/W0Ldu8utk+epLKwXvSJRSWtlgdo7X8hG1mCg==",
+        "resolved": "4.9.1",
+        "contentHash": "WOnOJuJlchi708rjedYYXI1CBbNBfUjzqHDa6777EiCnKLhiWTnxfvCMHSjT3THDZFRaby4CRMrOPsIvaeSIoQ==",
         "dependencies": {
-          "Azure.Core": "1.37.0"
+          "Azure.Core": "1.57.0"
+        }
+      },
+      "Azure.Security.KeyVault.Keys": {
+        "type": "Transitive",
+        "resolved": "4.10.1",
+        "contentHash": "RAFXuB5dWDTrfU5kw/uLH9IMeW7wL2ZgpR6sBcZZ/jJ0LOuKQ+ScEy2S8KeTr+BWnDIyIHtLLDPzEAPtbBZf5w==",
+        "dependencies": {
+          "Azure.Core": "1.54.0"
         }
       },
       "Azure.Security.KeyVault.Secrets": {
@@ -1260,6 +1287,7 @@
           "FakeSurveyGenerator.Messaging": "[1.0.0, )",
           "FakeSurveyGenerator.SharedKernel": "[1.0.0, )",
           "Microsoft.EntityFrameworkCore.SqlServer": "[11.0.1, )",
+          "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
           "Microsoft.FeatureManagement": "[4.8.0, )",
           "Microsoft.Identity.Web": "[4.18.0, )"
         }
@@ -1291,6 +1319,7 @@
       "fakesurveygenerator.servicedefaults": {
         "type": "Project",
         "dependencies": {
+          "Aspire.Azure.Security.KeyVault": "[17.0.1, )",
           "Aspire.Microsoft.Extensions.Configuration.AzureAppConfiguration": "[17.0.1, )",
           "Azure.Monitor.OpenTelemetry.AspNetCore": "[1.6.0, )",
           "Microsoft.Extensions.Compliance.Redaction": "[11.1.0, )",
@@ -1372,6 +1401,26 @@
           "AspNetCore.HealthChecks.AzureServiceBus": "9.0.0",
           "Azure.Core": "1.63.0",
           "Azure.Messaging.ServiceBus": "7.20.2",
+          "Microsoft.Extensions.Azure": "1.14.1",
+          "Microsoft.Extensions.Configuration.Binder": "11.0.0",
+          "Microsoft.Extensions.Configuration.EnvironmentVariables": "11.0.0",
+          "Microsoft.Extensions.Diagnostics.HealthChecks": "11.0.0",
+          "Microsoft.Extensions.Logging": "11.0.0",
+          "OpenTelemetry.Extensions.Hosting": "1.18.0"
+        }
+      },
+      "Aspire.Azure.Security.KeyVault": {
+        "type": "CentralTransitive",
+        "requested": "[17.0.1, )",
+        "resolved": "17.0.1",
+        "contentHash": "BzFBP7HdNy4YUFf7MFJjwWXsKolF1JhWgWttEIngvjOi8htQuurX6hH0M17BCntWs3Ig+iYEZykTow3viOS9Bg==",
+        "dependencies": {
+          "AspNetCore.HealthChecks.Azure.KeyVault.Secrets": "9.0.0",
+          "Azure.Core": "1.63.0",
+          "Azure.Extensions.AspNetCore.Configuration.Secrets": "1.5.2",
+          "Azure.Security.KeyVault.Certificates": "4.9.1",
+          "Azure.Security.KeyVault.Keys": "4.10.1",
+          "Azure.Security.KeyVault.Secrets": "4.11.1",
           "Microsoft.Extensions.Azure": "1.14.1",
           "Microsoft.Extensions.Configuration.Binder": "11.0.0",
           "Microsoft.Extensions.Configuration.EnvironmentVariables": "11.0.0",

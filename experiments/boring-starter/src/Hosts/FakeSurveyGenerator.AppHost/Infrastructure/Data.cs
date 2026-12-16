@@ -1,4 +1,5 @@
 using Aspire.Hosting.Azure;
+using Azure.Provisioning.AppContainers;
 using Azure.Provisioning.Sql;
 using Azure.Provisioning.Storage;
 
@@ -7,6 +8,13 @@ namespace FakeSurveyGenerator.AppHost.Infrastructure;
 internal static class Data
 {
     private const string DatabaseName = "app-db";
+
+    internal static ContainerAppEnvironmentVariable RuntimeDatabaseVariable(AzureResourceInfrastructure infra, IResourceBuilder<AzureSqlDatabaseResource> database) =>
+        new()
+        {
+            Name = $"ConnectionStrings__{database.Resource.Name}",
+            Value = database.Resource.ConnectionStringExpression.AsProvisioningParameter(infra, "appDatabase"),
+        };
 
     public static IResourceBuilder<AzureSqlDatabaseResource> AddData(this IDistributedApplicationBuilder builder, EnvironmentProfile profile, Network? network)
     {

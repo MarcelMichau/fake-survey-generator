@@ -10,6 +10,7 @@ internal static class ApiHost
     {
         var builder = WebApplication.CreateBuilder(args);
 
+        builder.AddExternalSecrets(builder.Environment.IsDevelopment());
         builder.AddServiceDefaults();
         builder.AddApiPlatform(CustomerIdentity.SplitByIssuer(builder.Configuration));
         builder.Services.AddOutboxMessaging(ModuleCatalog.Messaging);

@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
 using FakeSurveyGenerator.Messaging;
 using FakeSurveyGenerator.Modularity;
 using FakeSurveyGenerator.Modularity.Persistence;
@@ -29,7 +28,7 @@ public sealed class SurveysModule : IModule
     public string Name => SurveysDbContext.Schema;
 
     public MessagingDescription Messaging { get; } = new(
-        Topic: SurveysDbContext.Schema,
+        Topic: SurveysTopic.Name,
         Publications: [PublishedIntegrationEvent.For(SurveysIntegrationEventsJsonContext.Default.SurveyCreatedV1)],
         Subscriptions: []);
 
@@ -85,8 +84,8 @@ public sealed class SurveysModule : IModule
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        builder.Services.AddOptions<SurveysOptions>().BindConfiguration(SurveysOptions.SectionName).ValidateOnStart();
-        builder.Services.AddSingleton<IValidateOptions<SurveysOptions>, SurveysOptionsValidator>();
+        builder.Services.AddOptionsWithValidateOnStart<SurveysOptions, SurveysOptionsValidator>()
+            .BindConfiguration(SurveysOptions.SectionName);
         builder.AddModuleDbContext<SurveysDbContext>(SurveysDbContext.Schema);
         builder.Services.AddDomainEventHandler<SurveyCreated, SurveyCreatedPublisher>();
     }

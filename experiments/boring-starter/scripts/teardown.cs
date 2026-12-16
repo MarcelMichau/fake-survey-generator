@@ -1,4 +1,7 @@
 #!/usr/bin/env -S dotnet --
+#:include shared/Out.cs
+#:include shared/Shell.cs
+#:include shared/Tenant.cs
 #:package System.CommandLine
 #:package Azure.Identity
 #:package Azure.ResourceManager.AppContainers
@@ -9,7 +12,6 @@ using System.CommandLine;
 using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Azure;
 using Azure.Core;
 using Azure.Identity;
@@ -34,7 +36,7 @@ root.SetAction(async (parse, cancellationToken) =>
     var appName = "FakeSurveyGenerator".ToLowerInvariant().Replace('.', '-');
     var resourceGroup = $"rg-{appName}-{env}";
     string[] registrations = [$"{appName}-api-{env}", $"{appName}-docs-{env}"];
-    var tenantId = parse.GetValue(tenant) ?? await TenantOfAsync(subscriptionId, cancellationToken);
+    var tenantId = parse.GetValue(tenant) ?? await Tenant.ForSubscriptionAsync(subscriptionId, cancellationToken);
 
     Out.Step($"Plan for {env} (tenant {tenantId}, subscription {subscriptionId})");
     Out.Detail($"1. delete and purge the Entra app registrations {string.Join(", ", registrations)}");
@@ -194,41 +196,4 @@ static async Task PurgeVaultAsync(TokenCredential credential, Guid subscription,
     using var purge = await http.PostAsync($"{deleted}/purge?api-version=2023-07-01", null, cancellationToken);
     purge.EnsureSuccessStatusCode();
     Out.Detail($"Key Vault {name}: purge requested, so a later deploy can reuse the name");
-}
-
-static async Task<Guid> TenantOfAsync(Guid subscription, CancellationToken cancellationToken)
-{
-    using var http = new HttpClient();
-    using var response = await http.GetAsync($"https://management.azure.com/subscriptions/{subscription}?api-version=2022-12-01", cancellationToken);
-    var match = Regex.Match(response.Headers.WwwAuthenticate.ToString(), @"authorization_uri=""https://[^/]+/(?<tenant>[0-9a-fA-F-]{36})""");
-    return response.StatusCode == HttpStatusCode.Unauthorized && match.Success
-        ? Guid.Parse(match.Groups["tenant"].Value)
-        : throw new InvalidOperationException($"Couldn't resolve the tenant of subscription {subscription}; pass --tenant.");
-}
-
-static class Shell
-{
-    public static string Run(string fileName, IEnumerable<string> arguments)
-    {
-        var start = new ProcessStartInfo(fileName) { RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var argument in arguments)
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        using var process = Process.Start(start) ?? throw new InvalidOperationException($"Couldn't start {fileName}.");
-        var error = process.StandardError.ReadToEndAsync();
-        var output = process.StandardOutput.ReadToEnd();
-        process.WaitForExit();
-        return process.ExitCode == 0
-            ? output
-            : throw new InvalidOperationException($"{fileName} {string.Join(' ', start.ArgumentList)} failed ({process.ExitCode}): {error.Result.Trim()}");
-    }
-}
-
-static class Out
-{
-    public static void Step(string text) => Console.WriteLine($"==> {text}");
-
-    public static void Detail(string text) => Console.WriteLine($"    {text}");
 }

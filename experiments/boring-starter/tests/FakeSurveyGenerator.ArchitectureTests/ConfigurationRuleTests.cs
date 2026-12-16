@@ -3,7 +3,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Caching.Hybrid;
 using FakeSurveyGenerator.Modularity.Configuration;
+using FakeSurveyGenerator.Modularity.Jobs;
+using FakeSurveyGenerator.Modules;
+using FakeSurveyGenerator.Platform;
+using FakeSurveyGenerator.Platform.Jobs;
 
 namespace FakeSurveyGenerator.ArchitectureTests;
 
@@ -23,7 +28,7 @@ public sealed class ConfigurationRuleTests
                 "(the AppHost's SharedSettings when more than one host reads it, otherwise the host's appsettings)", StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        DependencyRuleTests.AssertNoViolations(violations, "A key is a host setting or a shared setting, never both.");
+        DependencyRuleTests.AssertNoViolations(violations, "A key is a host setting or a shared setting, never both (rule 22).");
     }
 
     [TestMethod]
@@ -35,7 +40,7 @@ public sealed class ConfigurationRuleTests
                                $"({string.Join(", ", SharedSettings.EnvironmentNames)})")
             .ToList();
 
-        DependencyRuleTests.AssertNoViolations(violations, "Shared-settings overlays are named after an app environment.");
+        DependencyRuleTests.AssertNoViolations(violations, "Shared-settings overlays are named after an app environment (rule 22).");
     }
 
     [TestMethod]
@@ -51,7 +56,7 @@ public sealed class ConfigurationRuleTests
                                "files may only set them in appsettings.Development.json or appsettings.Testing.json")
             .ToList();
 
-        DependencyRuleTests.AssertNoViolations(violations, "Runtime settings come only from App Configuration in Azure.");
+        DependencyRuleTests.AssertNoViolations(violations, "Runtime settings come only from App Configuration in Azure (rule 22).");
     }
 
     [TestMethod]
@@ -72,7 +77,7 @@ public sealed class ConfigurationRuleTests
                     .Select(use => $"{use.Member} takes {use.Parameter}: read a runtime setting through IRuntimeOptions<{use.Options.Name}>.CurrentValue"))
                 .ToList();
 
-            DependencyRuleTests.AssertNoViolations(violations, "Runtime settings are registered with AddRuntimeOptions and read through IRuntimeOptions<T>.");
+            DependencyRuleTests.AssertNoViolations(violations, "Runtime settings are registered with AddRuntimeOptions and read through IRuntimeOptions<T> (rule 22).");
         }
         finally
         {
@@ -92,18 +97,34 @@ public sealed class ConfigurationRuleTests
     public static IEnumerable<object[]> AzureHostEnvironments() =>
         TestHosts.Names.SelectMany(host => new object[][] { [host, "Dev"], [host, "Prod"] });
 
+    public static IEnumerable<object[]> AzureJobEnvironments() =>
+        PlatformJobs.Compose(ModuleCatalog.All).Keys.SelectMany(job => new object[][] { [job, "Dev"], [job, "Prod"] });
+
     [TestMethod]
-    [DataRow("smoke-test", "Dev")]
-    [DataRow("smoke-test", "Prod")]
-    [DataRow("housekeeping", "Dev")]
-    [DataRow("housekeeping", "Prod")]
-    [DataRow("audit-retention", "Dev")]
-    [DataRow("audit-retention", "Prod")]
+    [DynamicData(nameof(AzureJobEnvironments))]
     public async Task Job_AzureEnvironmentSettings_PassStartupValidation(string job, string environment)
     {
         using var built = TestHosts.Build("Worker", environment, job);
+        if (PlatformJobs.Compose(ModuleCatalog.All)[job].ModuleName is not null)
+        {
+            await using var scope = built.Services.CreateAsyncScope();
+            _ = scope.ServiceProvider.GetRequiredService<HybridCache>();
+            _ = scope.ServiceProvider.GetRequiredService<IJob>();
+        }
 
         await built.Services.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.CancellationToken);
+    }
+
+    [TestMethod]
+    public void ExternalServices_HaveOriginsAndValidJobReferences()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddJsonFile(Path.Combine(SolutionAssemblies.RepositoryRoot.FullName, "src", "Hosts",
+                $"{SolutionAssemblies.RootNamespace}.AppHost", "appsettings.json")).Build();
+        foreach (var service in ExternalServices.Compose(ModuleCatalog.All))
+        {
+            _ = ExternalServices.Origin(service.Name, configuration[$"ExternalServices:{service.Name}:Url"]);
+        }
     }
 
     public TestContext TestContext { get; set; } = null!;

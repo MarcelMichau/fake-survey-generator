@@ -108,6 +108,50 @@ On the six user endpoints, the OpenAPI document now lists only the delegated sco
 - **UI hosting (expected).** The `/client-config.json` exemption stays.
 - **Comment-lint directives.** Any template file that uses `//#if` conditionals now passes FSG's lint, but a template using `<!--#if -->` or `##if` would fail again. Only the `//` form appears in the starter today.
 
+## Refresh to starter `ab9762c`
+
+32 starter commits since `4b88a69`: external HTTP services with job-scoped Key Vault access, NuGet auditing, shared `ModuleApiFixture`, .NET file-based scripts with `scripts/shared/`, `EntraRegistrations` removed, `AddOptionsWithValidateOnStart`, a Scalar link in the dashboard, and the documentation site. The starter now ships an upgrade guide (`docs/guides/upgrade.md`).
+
+### How the refresh went
+
+The upgrade guide describes the method this experiment had been using: generate old and new output from the recorded `.boring.json` and `.boring-module.json` inputs, carry over existing `UserSecretsId`s, leave out lock files, apply the diff, then build and test. Following it, the scaffold commit (`0c79275c`, on `f29b587b`) applied 75 files. The Api and AppHost kept their secret-store IDs, and ServiceDefaults got a fresh one because it is a new store.
+
+The merge conflicted in five files:
+
+- `SmokeTest.cs` and `ConfigurationRuleTests.cs`: FSG had only removed comments, so the starter's version was taken and the comments removed again.
+- `Identity.cs` and `Compute.cs`: `AddIdentity` now returns the Entra Bicep resource directly. FSG's `workforceSignIn` switch, `uiClientId`, UI resource and External ID branch were kept, reading outputs from `entra` instead of `registration.Entra`, and `AddJobs` now takes the external references.
+- `SurveysModule.cs`: FSG's publication with the new `SurveysTopic.Name`, which is `surveys` as before, so the deployed topic doesn't change.
+
+Two breaks surfaced only at build time: FSG's `SurveysApi` exposed `SqlSettings` from a field the shared `ModuleApiFixture` replaced (now `s_fixture.Sql.Settings`), and adopting `ConfigureStandardBudget` dropped a `using` the retry extension still needed.
+
+The **Breaking** CHANGELOG entries were all checked against FSG:
+
+- **Implicit vault grants removed.** No effect: FSG's app code never reads Key Vault, and the analysis client reaches Foundry with the API's managed identity, so nothing is declared with `RequiresSecrets`.
+- **`EntraRegistrations` removed.** Handled in the `Identity.cs` and `Compute.cs` conflicts.
+- **NuGet auditing.** Restore passed with no advisories; lock files were refreshed.
+
+The generated README's first-run text assumes a solution without modules (a placeholder `Example.Read` scope), so FSG's copy now mints a token with the Surveys scopes.
+
+`scripts/verify.sh` passed in full: comment lint, build, 92 Surveys unit, 75 building-block, 79 architecture, 11 contract, 51 SQL integration and 4 system tests, the UI contract check, 176 UI tests, the browser smoke and the API image. The OpenAPI document and event schemas didn't change. Nothing was deployed.
+
+### What FSG could delete or simplify
+
+| Before the refresh | After |
+| --- | --- |
+| A hand-written assembly fixture in `SurveysApi.cs` (SQL container, API factory, migrations, metric recorder) | The starter's `ModuleApiFixture` |
+| `RemoveAllResilienceHandlers().AddStandardResilienceHandler().Configure(...)` under `#pragma warning disable EXTEXP0001` for the analysis client | `ConfigureStandardBudget((services, options) => ...)`, with the same named options, so FSG's resilience tests pass unchanged |
+| `AddOptions().ValidateOnStart()` plus a separate validator registration for analysis and client identity options | `AddOptionsWithValidateOnStart<TOptions, TValidator>()` |
+| `Out` and `Paths` copied into `scripts/external-id.cs` | `#:include shared/Out.cs` and `shared/Repository.cs` |
+| FSG's comment lint treating `//#if` as a directive | Reverted: the starter's `.boring-module.json` no longer uses conditionals |
+| 19 starter files edited, +63/−40 | 19 files, +63/−35 |
+
+### Friction that remains
+
+- **Identity model (expected).** Unchanged: `entra-preauth.bicep` keeps FSG's `uiClientId`, and `entra.bicep`, `Identity.cs` and `TestTokens` keep their FSG additions. Removing `EntraRegistrations` made `Identity.cs` and `Compute.cs` conflict again, because they are the files FSG customises most.
+- **UI hosting (expected).** The `/client-config.json` exemption stays, and `Compute.cs` keeps the Vite UI resource.
+- **README written for an empty solution.** The no-sample README's first-run instructions name a placeholder scope; any project that has added modules has to edit them.
+- **Foundry isn't an external HTTP service.** The new `ExternalServices` declaration and `ExternalReferences` fit third-party APIs with keys in Key Vault. FSG's analysis client calls an Azure resource with a managed identity, which the AppHost still wires by hand.
+
 ## Better or worse off
 
 | Area | FSG today | On the starter | Net |

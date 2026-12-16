@@ -1,4 +1,8 @@
 #!/usr/bin/env -S dotnet --
+#:include shared/Out.cs
+#:include shared/Repository.cs
+#:include shared/Shell.cs
+#:include shared/Tenant.cs
 #:package System.CommandLine
 #:package Azure.Identity
 #:package Azure.ResourceManager.Authorization
@@ -8,7 +12,6 @@
 
 using System.CommandLine;
 using System.Diagnostics;
-using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -46,7 +49,7 @@ root.SetAction(async (parse, cancellationToken) =>
     var plan = new Plan(env, subscriptionId, parse.GetValue(location)!);
 
     Out.Step("Resolving the plan");
-    var tenantId = parse.GetValue(tenant) ?? await Arm.TenantOfAsync(subscriptionId, cancellationToken);
+    var tenantId = parse.GetValue(tenant) ?? await Tenant.ForSubscriptionAsync(subscriptionId, cancellationToken);
     Out.Detail($"tenant {tenantId}{(parse.GetValue(tenant) is null ? " (the subscription's)" : "")}");
     if (parse.GetValue(checkRoles))
     {
@@ -317,17 +320,6 @@ static class Arm
         }
     }
 
-    public static async Task<Guid> TenantOfAsync(Guid subscription, CancellationToken cancellationToken)
-    {
-        using var http = new HttpClient();
-        using var response = await http.GetAsync($"https://management.azure.com/subscriptions/{subscription}?api-version=2022-12-01", cancellationToken);
-        var challenge = response.Headers.WwwAuthenticate.ToString();
-        var match = Regex.Match(challenge, @"authorization_uri=""https://[^/]+/(?<tenant>[0-9a-fA-F-]{36})""");
-        return response.StatusCode == HttpStatusCode.Unauthorized && match.Success
-            ? Guid.Parse(match.Groups["tenant"].Value)
-            : throw new InvalidOperationException($"Couldn't resolve the tenant of subscription {subscription}; pass --tenant.");
-    }
-
     public static async Task EnsureRoleAssignmentAsync(
         ResourceGroupResource group, Guid subscription, Guid principalId, string role, string? condition, CancellationToken cancellationToken)
     {
@@ -487,56 +479,4 @@ static class Retry
 
         return false;
     }
-}
-
-static class Shell
-{
-    public static string Run(string fileName, IEnumerable<string> arguments, string? input = null)
-    {
-        var start = new ProcessStartInfo(fileName) { RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = input is not null };
-        foreach (var argument in arguments)
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        using var process = System.Diagnostics.Process.Start(start) ?? throw new InvalidOperationException($"Couldn't start {fileName}.");
-        if (input is not null)
-        {
-            process.StandardInput.Write(input);
-            process.StandardInput.Close();
-        }
-
-        var error = process.StandardError.ReadToEndAsync();
-        var output = process.StandardOutput.ReadToEnd();
-        process.WaitForExit();
-        return process.ExitCode == 0
-            ? output
-            : throw new InvalidOperationException($"{fileName} {string.Join(' ', start.ArgumentList)} failed ({process.ExitCode}): {error.Result.Trim()}");
-    }
-}
-
-static class Repository
-{
-    public static string Root()
-    {
-        var start = AppContext.GetData("EntryPointFileDirectoryPath") as string ?? Environment.CurrentDirectory;
-        for (var directory = new DirectoryInfo(start); directory is not null; directory = directory.Parent)
-        {
-            if (directory.EnumerateFiles("*.slnx").Any())
-            {
-                return directory.FullName;
-            }
-        }
-
-        throw new InvalidOperationException($"No .slnx found above {start}; run the script from the repository.");
-    }
-}
-
-static class Out
-{
-    public static void Step(string text) => Console.WriteLine($"==> {text}");
-
-    public static void Detail(string text) => Console.WriteLine($"    {text}");
-
-    public static void Warn(string text) => Console.WriteLine($"  ! {text}");
 }

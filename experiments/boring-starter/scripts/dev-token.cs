@@ -1,8 +1,9 @@
 #!/usr/bin/env -S dotnet --
+#:include shared/Repository.cs
+#:include shared/Shell.cs
 #:package System.CommandLine
 
 using System.CommandLine;
-using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -76,7 +77,7 @@ root.SetAction(parse =>
 {
     var repository = Repository.Root();
     var apiProject = Directory.EnumerateFiles(Path.Combine(repository, "src", "Hosts"), "*.Api.csproj", SearchOption.AllDirectories).Single();
-    var audience = Repository.DevelopmentAudience(Path.Combine(Path.GetDirectoryName(apiProject)!, "appsettings.Development.json"));
+    var audience = DevelopmentAudience(Path.Combine(Path.GetDirectoryName(apiProject)!, "appsettings.Development.json"));
     var callerName = parse.GetValue(name)!;
     var requestedScopes = parse.GetValue(scopes) ?? [];
     var requestedRoles = parse.GetValue(roles) ?? [];
@@ -111,15 +112,11 @@ root.SetAction(parse =>
     {
         File.WriteAllText(settings, "{}");
         arguments.AddRange(["--appsettings-file", settings]);
-        var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true };
-        arguments.ForEach(start.ArgumentList.Add);
-        using var process = Process.Start(start)!;
-        var output = process.StandardOutput.ReadToEnd().Trim();
-        var error = process.StandardError.ReadToEnd();
-        process.WaitForExit();
-        if (process.ExitCode != 0 || output.Length == 0)
+        var (exitCode, stdout, error) = Shell.Capture("dotnet", arguments);
+        var output = stdout.Trim();
+        if (exitCode != 0 || output.Length == 0)
         {
-            Console.Error.WriteLine($"dotnet user-jwts failed ({process.ExitCode}): {error}{output}");
+            Console.Error.WriteLine($"dotnet user-jwts failed ({exitCode}): {error}{output}");
             return 1;
         }
 
@@ -137,6 +134,13 @@ root.SetAction(parse =>
 return root.Parse(args).Invoke();
 
 static string Quote(string argument) => argument.Contains(' ', StringComparison.Ordinal) ? $"\"{argument}\"" : argument;
+
+static string DevelopmentAudience(string settingsFile)
+{
+    using var document = JsonDocument.Parse(File.ReadAllText(settingsFile), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+    return document.RootElement.GetProperty("Authentication").GetProperty("Schemes").GetProperty("Bearer").GetProperty("ValidAudiences")[0].GetString()
+        ?? throw new InvalidOperationException($"{settingsFile} has no Authentication:Schemes:Bearer:ValidAudiences.");
+}
 
 static partial class Permission
 {
@@ -171,29 +175,5 @@ static class Claim
         name = separator > 0 ? claim[..separator].Trim() : "";
         value = separator > 0 ? claim[(separator + 1)..] : "";
         return name.Length > 0 && value.Length > 0;
-    }
-}
-
-static class Repository
-{
-    public static string Root()
-    {
-        var start = AppContext.GetData("EntryPointFileDirectoryPath") as string ?? Environment.CurrentDirectory;
-        for (var directory = new DirectoryInfo(start); directory is not null; directory = directory.Parent)
-        {
-            if (directory.EnumerateFiles("*.slnx").Any())
-            {
-                return directory.FullName;
-            }
-        }
-
-        throw new InvalidOperationException($"No .slnx found above {start}; run the script from the repository.");
-    }
-
-    public static string DevelopmentAudience(string settingsFile)
-    {
-        using var document = JsonDocument.Parse(File.ReadAllText(settingsFile), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
-        return document.RootElement.GetProperty("Authentication").GetProperty("Schemes").GetProperty("Bearer").GetProperty("ValidAudiences")[0].GetString()
-            ?? throw new InvalidOperationException($"{settingsFile} has no Authentication:Schemes:Bearer:ValidAudiences.");
     }
 }

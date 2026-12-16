@@ -1,4 +1,5 @@
 using Azure.Identity;
+using FakeSurveyGenerator.Modularity;
 using FakeSurveyGenerator.Surveys.Features.AnalyzeSurvey;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -13,11 +14,10 @@ internal static class SurveyAnalysisConfiguration
     {
         public IHostApplicationBuilder AddSurveyAnalysisConfiguration()
         {
-            builder.Services.AddOptions<SurveyAnalysisOptions>().BindConfiguration(SurveyAnalysisOptions.SectionName)
+            builder.Services.AddOptionsWithValidateOnStart<SurveyAnalysisOptions, SurveyAnalysisOptionsValidator>()
+                .BindConfiguration(SurveyAnalysisOptions.SectionName)
                 .Validate(options => options.Resilience.AttemptTimeout < options.Resilience.TotalRequestTimeout,
-                    "The survey analysis attempt timeout must be shorter than the total request timeout.")
-                .ValidateOnStart();
-            builder.Services.AddSingleton<IValidateOptions<SurveyAnalysisOptions>, SurveyAnalysisOptionsValidator>();
+                    "The survey analysis attempt timeout must be shorter than the total request timeout.");
 
             builder.Services.AddSingleton<ISurveyAnalysisTokenProvider>(serviceProvider =>
             {
@@ -33,8 +33,7 @@ internal static class SurveyAnalysisConfiguration
                     serviceProvider.GetService<TimeProvider>() ?? TimeProvider.System);
             });
 
-#pragma warning disable EXTEXP0001
-            var httpClient = builder.Services
+            builder.Services
                 .AddHttpClient<ISurveySemanticAnalyzer, DecisionSurveySemanticAnalyzer>((serviceProvider, client) =>
                 {
                     var options = serviceProvider.GetRequiredService<IOptions<SurveyAnalysisOptions>>().Value;
@@ -44,10 +43,8 @@ internal static class SurveyAnalysisConfiguration
                     }
 
                     client.Timeout = Timeout.InfiniteTimeSpan;
-                });
-            httpClient.RemoveAllResilienceHandlers()
-                .AddStandardResilienceHandler()
-                .Configure((options, serviceProvider) =>
+                })
+                .ConfigureStandardBudget((serviceProvider, options) =>
                 {
                     var resilience = serviceProvider.GetRequiredService<IOptions<SurveyAnalysisOptions>>().Value.Resilience;
                     options.AttemptTimeout.Timeout = resilience.AttemptTimeout;
@@ -58,9 +55,8 @@ internal static class SurveyAnalysisConfiguration
                     options.RateLimiter.DefaultRateLimiterOptions.PermitLimit = resilience.ConcurrencyLimit;
                     options.RateLimiter.DefaultRateLimiterOptions.QueueLimit = 0;
                     options.Retry.DisableForUnsafeHttpMethods();
-                });
-            httpClient.AddHttpMessageHandler(() => new SurveyAnalysisResponseBufferingHandler());
-#pragma warning restore EXTEXP0001
+                })
+                .AddHttpMessageHandler(() => new SurveyAnalysisResponseBufferingHandler());
 
             return builder;
         }

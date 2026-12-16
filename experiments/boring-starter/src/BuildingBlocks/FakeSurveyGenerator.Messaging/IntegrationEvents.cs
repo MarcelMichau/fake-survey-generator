@@ -2,7 +2,7 @@ using FakeSurveyGenerator.SharedKernel;
 
 namespace FakeSurveyGenerator.Messaging;
 
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1711", Justification = "The name used throughout design-messaging.md; not a .NET event handler delegate.")]
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1711", Justification = "An integration event handler, not a .NET event handler delegate.")]
 public interface IIntegrationEventHandler<in TEvent> where TEvent : IIntegrationEvent
 {
     Task<HandleResult> HandleAsync(TEvent integrationEvent, CancellationToken cancellationToken);

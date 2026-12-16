@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <UserSecretsId>c96bfa4f-a8bc-4e66-bd48-b379f5aa9ec9</UserSecretsId>
     <IsAspireSharedProject>true</IsAspireSharedProject>
     <ArchitectureLayer>ServiceDefaults</ArchitectureLayer>
   </PropertyGroup>
@@ -8,6 +9,7 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
 
+    <PackageReference Include="Aspire.Azure.Security.KeyVault" />
     <PackageReference Include="Aspire.Microsoft.Extensions.Configuration.AzureAppConfiguration" />
     <PackageReference Include="Azure.Monitor.OpenTelemetry.AspNetCore" />
     <PackageReference Include="Microsoft.Extensions.Compliance.Redaction" />

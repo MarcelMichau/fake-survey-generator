@@ -12,6 +12,18 @@ public static class ProblemMappings
         return Problem(StatusCodes.Status404NotFound, "Not found", $"{error.Resource} '{error.Id}' was not found.", $"{error.Resource}.not-found");
     }
 
+    public static ProblemHttpResult ToProblem(this UnavailableError error, HttpResponse response)
+    {
+        ArgumentNullException.ThrowIfNull(error);
+        ArgumentNullException.ThrowIfNull(response);
+        if (error.RetryAfter is { } delay && delay > TimeSpan.Zero)
+        {
+            response.Headers.RetryAfter = Math.Ceiling(delay.TotalSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        return Problem(StatusCodes.Status503ServiceUnavailable, "Service unavailable", error.Detail, error.Code);
+    }
+
     public static ProblemHttpResult ToProblem(this ConflictError error)
     {
         ArgumentNullException.ThrowIfNull(error);

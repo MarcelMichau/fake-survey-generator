@@ -39,11 +39,10 @@ internal static class ClientConfig
 {
     public static WebApplicationBuilder AddClientConfig(this WebApplicationBuilder builder)
     {
-        builder.Services.AddOptions<ClientIdentityOptions>().BindConfiguration(ClientIdentityOptions.SectionName)
+        builder.Services.AddOptionsWithValidateOnStart<ClientIdentityOptions, ClientIdentityOptionsValidator>()
+            .BindConfiguration(ClientIdentityOptions.SectionName)
             .Validate(options => string.IsNullOrWhiteSpace(options.ClientId) == string.IsNullOrWhiteSpace(options.Authority),
-                "Client:Identity needs both ClientId and Authority, or neither.")
-            .ValidateOnStart();
-        builder.Services.AddSingleton<IValidateOptions<ClientIdentityOptions>, ClientIdentityOptionsValidator>();
+                "Client:Identity needs both ClientId and Authority, or neither.");
         builder.Services.ConfigureHttpJsonOptions(options =>
             options.SerializerOptions.TypeInfoResolverChain.Insert(0, ClientConfigJsonContext.Default));
         return builder;

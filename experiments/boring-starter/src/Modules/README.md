@@ -1,6 +1,6 @@
 # Modules
 
-One folder per module, each with two projects (design-solution-layout.md):
+One folder per module, each with two projects (see [Add a module](../../README.md#add-a-module)):
 
 ```
 src/Modules/<Module>/

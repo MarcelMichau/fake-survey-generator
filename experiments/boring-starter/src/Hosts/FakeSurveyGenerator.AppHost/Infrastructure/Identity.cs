@@ -6,8 +6,6 @@ using FakeSurveyGenerator.Modules;
 
 namespace FakeSurveyGenerator.AppHost.Infrastructure;
 
-internal sealed record EntraRegistrations(IResourceBuilder<AzureBicepResource> Entra, IResourceBuilder<AzureBicepResource>? PreAuthorization);
-
 internal sealed class PreAuthorizedClient
 {
     public string AppId { get; set; } = "";
@@ -21,7 +19,7 @@ internal static class Identity
 
     public const string ApiName = "api";
 
-    public static EntraRegistrations? AddIdentity(
+    public static IResourceBuilder<AzureBicepResource>? AddIdentity(
         this IDistributedApplicationBuilder builder, EnvironmentProfile profile, IResourceBuilder<AzureContainerAppEnvironmentResource>? containerApps, bool workforceSignIn = true)
     {
         ArgumentNullException.ThrowIfNull(profile);
@@ -49,10 +47,10 @@ internal static class Identity
         }
         else if (clients.Count == 0)
         {
-            return new EntraRegistrations(entra, null);
+            return entra;
         }
 
-        var preAuthorization = builder.AddBicepTemplate("entra-preauth", "Infrastructure/Bicep/entra-preauth.bicep")
+        builder.AddBicepTemplate("entra-preauth", "Infrastructure/Bicep/entra-preauth.bicep")
             .WithParameter("appName", s_applicationName)
             .WithParameter("environmentName", environmentName)
             .WithParameter("scopes", entra.GetOutput("scopes"))
@@ -60,7 +58,7 @@ internal static class Identity
             .WithParameter("uiClientId", entra.GetOutput("uiClientId"))
             .WithParameter("clients", JsonSerializer.Serialize(clients.Select(client => new { appId = client.AppId, scopes = client.Scopes })));
 
-        return new EntraRegistrations(entra, preAuthorization);
+        return entra;
     }
 
     private static List<PreAuthorizedClient> PreAuthorizedClients(IConfigurationSection section)

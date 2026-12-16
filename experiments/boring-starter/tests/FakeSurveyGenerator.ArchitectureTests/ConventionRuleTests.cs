@@ -110,7 +110,7 @@ public sealed partial class ConventionRuleTests
             }
 
             violations.AddRange(validators.Where(probe => !probe.DefaultValidated)
-                .Select(probe => $"{probe.OptionsType.FullName} is not validated on start for the default instance in {composition} (.ValidateOnStart())"));
+                .Select(probe => $"{probe.OptionsType.FullName} is not validated on start for the default instance in {composition} (use AddOptionsWithValidateOnStart)"));
         }
 
         violations.AddRange(options.Except(configured)

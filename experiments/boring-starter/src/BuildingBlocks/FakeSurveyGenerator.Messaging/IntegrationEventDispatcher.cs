@@ -63,8 +63,7 @@ public sealed class IntegrationEventDispatcher(
     private async Task<DispatchOutcome> DispatchCoreAsync(string module, IncomingMessage message, CancellationToken cancellationToken)
     {
         var registration = registry.HandlerFor(module, message.Subject);
-        var json = registry.JsonFor(message.Subject);
-        if (registration is null || json is null)
+        if (registration is null)
         {
             return new Poison($"Module '{module}' has no handler for subject '{message.Subject}'.");
         }
@@ -72,16 +71,16 @@ public sealed class IntegrationEventDispatcher(
         object? integrationEvent;
         try
         {
-            integrationEvent = JsonSerializer.Deserialize(message.Body.Span, json);
+            integrationEvent = JsonSerializer.Deserialize(message.Body.Span, registration.Json);
         }
         catch (JsonException exception)
         {
-            return new Poison($"The body is not a valid {registration.EventType.Name}: {exception.Message}");
+            return new Poison($"The body is not a valid {registration.Json.Type.Name}: {exception.Message}");
         }
 
         if (integrationEvent is null)
         {
-            return new Poison($"The body is not a valid {registration.EventType.Name}.");
+            return new Poison($"The body is not a valid {registration.Json.Type.Name}.");
         }
 
         await using var scope = scopes.CreateAsyncScope();

@@ -6,7 +6,6 @@ using Azure.Provisioning.AppConfiguration;
 using Azure.Provisioning.AppContainers;
 using Azure.Provisioning.CognitiveServices;
 using Azure.Provisioning.Expressions;
-using Azure.Provisioning.KeyVault;
 using Azure.Provisioning.ServiceBus;
 using Microsoft.Extensions.Hosting;
 using FakeSurveyGenerator.Modularity.Persistence;
@@ -21,7 +20,7 @@ internal sealed record AppDependencies(
     IResourceBuilder<AzureServiceBusResource> ServiceBus,
     ConfigurationStores Configuration,
     Telemetry Telemetry,
-    EntraRegistrations? Entra)
+    IResourceBuilder<AzureBicepResource>? Entra)
 {
     public SurveyAnalysisModel? Analysis { get; init; }
 
@@ -89,6 +88,9 @@ internal static class Compute
             .WaitFor(serviceBus)
             .WaitForCompletion(migrations);
 
+        var external = new ExternalReferences(builder, configuration);
+        external.AttachApps(api, worker);
+
         var jobs = PlatformJobs.Compose(ModuleCatalog.All).Values.Select(job => job.Description);
         var smokeTest = builder.AddDotnetProject(PlatformJobs.Smoke.Name, "../FakeSurveyGenerator.Worker/FakeSurveyGenerator.Worker.csproj")
             .WithArgs("job", PlatformJobs.Smoke.Name)
@@ -108,13 +110,14 @@ internal static class Compute
 
         if (!profile.IsAzure)
         {
-            api.WithReference(database);
+            api.WithReference(database)
+                .WithUrl(ReferenceExpression.Create($"{api.GetEndpoint("http")}/scalar/"), "Scalar");
             worker.WithReference(database);
             smokeTest.WithReference(api).WaitFor(api).WithExplicitStart();
             ui.WithReference(api)
                 .WaitFor(api)
                 .WithHttpHealthCheck();
-            builder.AddJobs(jobs, profile, dependencies, migrations, sharedSettings);
+            builder.AddJobs(jobs, profile, dependencies, migrations, sharedSettings, external);
             return;
         }
 
@@ -164,7 +167,7 @@ internal static class Compute
         [
             new(apiIdentity, AppRuntimeRole.Name),
             new(workerIdentity, AppRuntimeRole.Name),
-            .. builder.AddJobs(jobs, profile, dependencies, migrations, sharedSettings),
+            .. builder.AddJobs(jobs, profile, dependencies, migrations, sharedSettings, external),
         ];
         for (var i = 0; i < principals.Count; i++)
         {
@@ -175,11 +178,10 @@ internal static class Compute
 
         if (entra is not null)
         {
-            var registration = entra.Entra;
             api.WithEnvironment("AzureAd__Instance", "https://login.microsoftonline.com/")
-                .WithEnvironment("AzureAd__TenantId", registration.GetOutput("tenantId"))
-                .WithEnvironment("AzureAd__ClientId", registration.GetOutput("apiClientId"))
-                .WithEnvironment("AzureAd__Audience", registration.GetOutput("audience"));
+                .WithEnvironment("AzureAd__TenantId", entra.GetOutput("tenantId"))
+                .WithEnvironment("AzureAd__ClientId", entra.GetOutput("apiClientId"))
+                .WithEnvironment("AzureAd__Audience", entra.GetOutput("audience"));
 
             if (dependencies.ExternalId is { } externalId)
             {
@@ -188,13 +190,13 @@ internal static class Compute
             else if (profile.DocsClient)
             {
                 string[] scopes = [SurveysPermissions.Read, SurveysPermissions.Write];
-                api.WithEnvironment("Api__Docs__OAuth__ClientId", registration.GetOutput("docsClientId"))
-                    .WithEnvironment("Api__Docs__OAuth__ScopePrefix", registration.GetOutput("identifierUri"))
-                    .WithEnvironment("Client__Identity__ClientId", registration.GetOutput("uiClientId"))
-                    .WithEnvironment("Client__Identity__Authority", ReferenceExpression.Create($"https://login.microsoftonline.com/{registration.GetOutput("tenantId")}"));
+                api.WithEnvironment("Api__Docs__OAuth__ClientId", entra.GetOutput("docsClientId"))
+                    .WithEnvironment("Api__Docs__OAuth__ScopePrefix", entra.GetOutput("identifierUri"))
+                    .WithEnvironment("Client__Identity__ClientId", entra.GetOutput("uiClientId"))
+                    .WithEnvironment("Client__Identity__Authority", ReferenceExpression.Create($"https://login.microsoftonline.com/{entra.GetOutput("tenantId")}"));
                 for (var i = 0; i < scopes.Length; i++)
                 {
-                    api.WithEnvironment($"Client__Identity__Scopes__{i}", ReferenceExpression.Create($"{registration.GetOutput("identifierUri")}/{scopes[i]}"));
+                    api.WithEnvironment($"Client__Identity__Scopes__{i}", ReferenceExpression.Create($"{entra.GetOutput("identifierUri")}/{scopes[i]}"));
                 }
             }
         }
@@ -221,13 +223,7 @@ internal static class Compute
     private static IResourceBuilder<DotnetProjectResource> WithRuntimeDatabase(
         this IResourceBuilder<DotnetProjectResource> app, IResourceBuilder<AzureSqlDatabaseResource> database) =>
         app.PublishAsAzureContainerApp((infra, containerApp) =>
-        {
-            containerApp.Template.Containers.Single().Value!.Env.Add(new ContainerAppEnvironmentVariable
-            {
-                Name = $"ConnectionStrings__{database.Resource.Name}",
-                Value = database.Resource.ConnectionStringExpression.AsProvisioningParameter(infra, "appDatabase"),
-            });
-        });
+            containerApp.Template.Containers.Single().Value!.Env.Add(Data.RuntimeDatabaseVariable(infra, database)));
 
     private static IResourceBuilder<T> WithReadOnlyConfiguration<T>(this IResourceBuilder<T> app, ConfigurationStores stores)
         where T : IResourceWithEnvironment
@@ -236,12 +232,6 @@ internal static class Compute
         {
             app.WithReference(appConfiguration)
                 .WithRoleAssignments(appConfiguration, AppConfigurationBuiltInRole.AppConfigurationDataReader);
-        }
-
-        if (stores.KeyVault is { } keyVault)
-        {
-            app.WithReference(keyVault)
-                .WithRoleAssignments(keyVault, KeyVaultBuiltInRole.KeyVaultSecretsUser);
         }
 
         return app;

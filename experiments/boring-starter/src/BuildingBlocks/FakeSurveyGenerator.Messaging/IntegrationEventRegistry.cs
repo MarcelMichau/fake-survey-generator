@@ -11,7 +11,6 @@ namespace FakeSurveyGenerator.Messaging;
 public sealed class IntegrationEventRegistry
 {
     private readonly Dictionary<Type, JsonTypeInfo> _jsonByType = [];
-    private readonly Dictionary<string, JsonTypeInfo> _jsonBySubject = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Module, string Subject), HandlerRegistration> _handlers = [];
 
     public IntegrationEventRegistry(IReadOnlyList<MessagingDescription> modules)
@@ -19,7 +18,7 @@ public sealed class IntegrationEventRegistry
         ArgumentNullException.ThrowIfNull(modules);
         Modules = modules;
         var topics = new HashSet<string>(StringComparer.Ordinal);
-        var publisherBySubject = new Dictionary<string, string>(StringComparer.Ordinal);
+        var publisherBySubject = new Dictionary<string, (string Topic, JsonTypeInfo Json)>(StringComparer.Ordinal);
 
         foreach (var module in modules)
         {
@@ -33,12 +32,11 @@ public sealed class IntegrationEventRegistry
                 if (publisherBySubject.TryGetValue(publication.Subject, out var publisher))
                 {
                     throw new InvalidOperationException(
-                        $"Module '{module.Topic}' declares subject '{publication.Subject}', already declared by '{publisher}'.");
+                        $"Module '{module.Topic}' declares subject '{publication.Subject}', already declared by '{publisher.Topic}'.");
                 }
 
-                publisherBySubject.Add(publication.Subject, module.Topic);
+                publisherBySubject.Add(publication.Subject, (module.Topic, publication.Json));
                 _jsonByType.Add(publication.Json.Type, publication.Json);
-                _jsonBySubject.Add(publication.Subject, publication.Json);
             }
         }
 
@@ -61,14 +59,15 @@ public sealed class IntegrationEventRegistry
 
                 foreach (var consumer in subscription.Consumers)
                 {
-                    if (!publisherBySubject.TryGetValue(consumer.Subject, out var publisher) || publisher != subscription.Topic
-                        || _jsonBySubject[consumer.Subject].Type != consumer.EventType)
+                    if (!publisherBySubject.TryGetValue(consumer.Subject, out var publisher)
+                        || publisher.Topic != subscription.Topic
+                        || publisher.Json.Type != consumer.EventType)
                     {
                         throw new InvalidOperationException(
                             $"Module '{module.Topic}' consumes '{consumer.Subject}' as '{consumer.EventType.Name}', which is not declared on topic '{subscription.Topic}'.");
                     }
 
-                    AddHandler(module.Topic, consumer);
+                    AddHandler(module.Topic, consumer, publisher.Json);
                 }
             }
         }
@@ -76,9 +75,9 @@ public sealed class IntegrationEventRegistry
 
     public IReadOnlyList<MessagingDescription> Modules { get; }
 
-    private void AddHandler(string module, IntegrationEventConsumer consumer)
+    private void AddHandler(string module, IntegrationEventConsumer consumer, JsonTypeInfo json)
     {
-        var registration = new HandlerRegistration(consumer.EventType, $"{module}.{consumer.Subject}", consumer.DbContextType, consumer.Invoke);
+        var registration = new HandlerRegistration(json, $"{module}.{consumer.Subject}", consumer.DbContextType, consumer.Invoke);
         if (!_handlers.TryAdd((module, consumer.Subject), registration))
         {
             throw new InvalidOperationException(
@@ -91,13 +90,11 @@ public sealed class IntegrationEventRegistry
             ? (JsonTypeInfo<TEvent>)info
             : throw new InvalidOperationException($"Integration event {typeof(TEvent).Name} is not declared by its publishing module.");
 
-    internal JsonTypeInfo? JsonFor(string subject) => _jsonBySubject.GetValueOrDefault(subject);
-
     internal HandlerRegistration? HandlerFor(string module, string subject) => _handlers.GetValueOrDefault((module, subject));
 }
 
 internal sealed record HandlerRegistration(
-    Type EventType,
+    JsonTypeInfo Json,
     string HandlerName,
     Type DbContextType,
     Func<IServiceProvider, object, CancellationToken, Task<HandleResult>> Invoke);

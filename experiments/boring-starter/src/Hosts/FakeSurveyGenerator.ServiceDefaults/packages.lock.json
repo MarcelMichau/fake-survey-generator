@@ -2,6 +2,22 @@
   "version": 2,
   "dependencies": {
     "net11.0": {
+      "Aspire.Azure.Security.KeyVault": {
+        "type": "Direct",
+        "requested": "[17.0.1, )",
+        "resolved": "17.0.1",
+        "contentHash": "BzFBP7HdNy4YUFf7MFJjwWXsKolF1JhWgWttEIngvjOi8htQuurX6hH0M17BCntWs3Ig+iYEZykTow3viOS9Bg==",
+        "dependencies": {
+          "AspNetCore.HealthChecks.Azure.KeyVault.Secrets": "9.0.0",
+          "Azure.Core": "1.63.0",
+          "Azure.Extensions.AspNetCore.Configuration.Secrets": "1.5.2",
+          "Azure.Security.KeyVault.Certificates": "4.9.1",
+          "Azure.Security.KeyVault.Keys": "4.10.1",
+          "Azure.Security.KeyVault.Secrets": "4.11.1",
+          "Microsoft.Extensions.Azure": "1.14.1",
+          "OpenTelemetry.Extensions.Hosting": "1.18.0"
+        }
+      },
       "Aspire.Microsoft.Extensions.Configuration.AzureAppConfiguration": {
         "type": "Direct",
         "requested": "[17.0.1, )",
@@ -119,6 +135,14 @@
           "OpenTelemetry.Api": "[1.21.0, 2.0.0)"
         }
       },
+      "AspNetCore.HealthChecks.Azure.KeyVault.Secrets": {
+        "type": "Transitive",
+        "resolved": "9.0.0",
+        "contentHash": "5NOJKgbHu5GzFuxy8Q1ZAw17uURu00nQM/4CqrD02+Mf4VnXdQIhV254JvvaYCkMg3G2Lxkk4qF4j+J4ddV7MQ==",
+        "dependencies": {
+          "Azure.Security.KeyVault.Secrets": "4.5.0"
+        }
+      },
       "Azure.Core": {
         "type": "Transitive",
         "resolved": "1.63.0",
@@ -137,6 +161,15 @@
         "contentHash": "qUMrJRiVJ9DAsJ3JEyThb+/CiVee4Ow2iy5BDdVoaBUqEyG0sZPyClSn+34I+CGKn8r5esOi3qIOTrcy8CNHOg==",
         "dependencies": {
           "Azure.Core": "1.50.0"
+        }
+      },
+      "Azure.Extensions.AspNetCore.Configuration.Secrets": {
+        "type": "Transitive",
+        "resolved": "1.5.2",
+        "contentHash": "VWmWO1Wij7sGNpDk42DkzriVTZwFG6STI0+bbWoZMOSoaodi3bsOvgznrGooaxpkjtYNLDweM517jqnAiE1cHA==",
+        "dependencies": {
+          "Azure.Core": "1.61.0",
+          "Azure.Security.KeyVault.Secrets": "4.11.0"
         }
       },
       "Azure.Messaging.EventGrid": {
@@ -164,6 +197,22 @@
           "Azure.Core": "1.60.0",
           "OpenTelemetry.Extensions.Hosting": "1.15.3",
           "OpenTelemetry.PersistentStorage.FileSystem": "1.0.3"
+        }
+      },
+      "Azure.Security.KeyVault.Certificates": {
+        "type": "Transitive",
+        "resolved": "4.9.1",
+        "contentHash": "WOnOJuJlchi708rjedYYXI1CBbNBfUjzqHDa6777EiCnKLhiWTnxfvCMHSjT3THDZFRaby4CRMrOPsIvaeSIoQ==",
+        "dependencies": {
+          "Azure.Core": "1.57.0"
+        }
+      },
+      "Azure.Security.KeyVault.Keys": {
+        "type": "Transitive",
+        "resolved": "4.10.1",
+        "contentHash": "RAFXuB5dWDTrfU5kw/uLH9IMeW7wL2ZgpR6sBcZZ/jJ0LOuKQ+ScEy2S8KeTr+BWnDIyIHtLLDPzEAPtbBZf5w==",
+        "dependencies": {
+          "Azure.Core": "1.54.0"
         }
       },
       "Azure.Security.KeyVault.Secrets": {
