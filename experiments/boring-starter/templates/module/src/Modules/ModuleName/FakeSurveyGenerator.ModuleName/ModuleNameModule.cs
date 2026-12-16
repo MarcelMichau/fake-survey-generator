@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
 using FakeSurveyGenerator.Messaging;
 using FakeSurveyGenerator.Modularity;
 using FakeSurveyGenerator.Modularity.Persistence;
@@ -22,7 +21,7 @@ public sealed class ModuleNameModule : IModule
 {
     public string Name => ModuleNameDbContext.Schema;
 
-    public MessagingDescription Messaging { get; } = new(Topic: ModuleNameDbContext.Schema, Publications: [], Subscriptions: []);
+    public MessagingDescription Messaging { get; } = new(Topic: ModuleNameTopic.Name, Publications: [], Subscriptions: []);
 
     public IReadOnlyList<string> Permissions => ModuleNamePermissions.All;
 
@@ -67,8 +66,8 @@ public sealed class ModuleNameModule : IModule
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        builder.Services.AddOptions<ModuleNameOptions>().BindConfiguration(ModuleNameOptions.SectionName).ValidateOnStart();
-        builder.Services.AddSingleton<IValidateOptions<ModuleNameOptions>, ModuleNameOptionsValidator>();
+        builder.Services.AddOptionsWithValidateOnStart<ModuleNameOptions, ModuleNameOptionsValidator>()
+            .BindConfiguration(ModuleNameOptions.SectionName);
         builder.AddModuleDbContext<ModuleNameDbContext>(ModuleNameDbContext.Schema);
     }
 }

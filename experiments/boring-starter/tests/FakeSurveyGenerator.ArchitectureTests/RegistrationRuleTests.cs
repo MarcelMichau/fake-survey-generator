@@ -22,7 +22,7 @@ public sealed class RegistrationRuleTests
                                $"`dotnet reference add {project} --project src/Modules/{SolutionAssemblies.CatalogProjectName}`.")
             .ToList();
 
-        DependencyRuleTests.AssertNoViolations(violations, "Every module project is referenced by the module catalog (rule 10).");
+        DependencyRuleTests.AssertNoViolations(violations, "Every module project is referenced by the module catalog (rule 19).");
     }
 
     [TestMethod]
@@ -57,7 +57,7 @@ public sealed class RegistrationRuleTests
             .Select(group => $"{string.Join(" and ", group.Select(module => module.GetType().Name))} share the name '{group.Key}' " +
                              "(their schema, topic and subscription name)."));
 
-        DependencyRuleTests.AssertNoViolations(violations, "Every module is listed once in ModuleCatalog.All (rule 10).");
+        DependencyRuleTests.AssertNoViolations(violations, "Every module is listed once in ModuleCatalog.All (rule 19).");
     }
 
     // Entity configurations are applied one line each in OnModelCreating (no ApplyConfigurationsFromAssembly), so a
@@ -76,7 +76,7 @@ public sealed class RegistrationRuleTests
                                      "to the module DbContext's OnModelCreating.")
             .ToList();
 
-        DependencyRuleTests.AssertNoViolations(violations, "Every entity configuration is applied by its module's DbContext.");
+        DependencyRuleTests.AssertNoViolations(violations, "Every entity configuration is applied by its module's DbContext (rule 21).");
     }
 
     [TestMethod]
@@ -90,6 +90,6 @@ public sealed class RegistrationRuleTests
                                   $"through src/Modules/{SolutionAssemblies.CatalogProjectName}."))
             .ToList();
 
-        DependencyRuleTests.AssertNoViolations(violations, "Hosts reference modules through the module catalog only (rule 10).");
+        DependencyRuleTests.AssertNoViolations(violations, "Hosts reference modules through the module catalog only (rule 19).");
     }
 }

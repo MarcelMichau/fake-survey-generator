@@ -15,6 +15,18 @@
       "datatype": "bool",
       "defaultValue": "false",
       "description": "Add one example feature end to end: an aggregate, create and get endpoints, its migration, and unit and integration tests."
+    },
+    "withExampleJson": {
+      "type": "generated",
+      "generator": "switch",
+      "replaces": "\"boring-module:withExample\"",
+      "parameters": {
+        "datatype": "string",
+        "cases": [
+          { "condition": "(withExample)", "value": "true" },
+          { "condition": "(!withExample)", "value": "false" }
+        ]
+      }
     }
   },
   "sources": [
@@ -86,7 +98,7 @@
       "description": "List the module in the module catalog. The architecture tests fail until it is.",
       "manualInstructions": [
         {
-          "text": "List ModuleName in the module catalog (the architecture tests fail until you do). In src/Modules/FakeSurveyGenerator.Modules/ModuleCatalog.cs, add to ModuleCatalog.All:\n        new FakeSurveyGenerator.ModuleName.ModuleNameModule(),\nThen accept the new OpenAPI document: UPDATE_SNAPSHOTS=1 dotnet test --project tests/FakeSurveyGenerator.ContractTests"
+          "text": "List ModuleName in the module catalog (the architecture tests fail until you do). In src/Modules/FakeSurveyGenerator.Modules/ModuleCatalog.cs, add to ModuleCatalog.All:\n        new FakeSurveyGenerator.ModuleName.ModuleNameModule(),\nIf removing an example, follow README.md before changing any migration or snapshot.\nThen accept the new OpenAPI document: UPDATE_SNAPSHOTS=1 dotnet test --project tests/FakeSurveyGenerator.ContractTests"
         }
       ],
       "actionId": "AC1156F7-BB77-4DB8-B28F-24EEBCCA1E5C",

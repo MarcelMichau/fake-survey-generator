@@ -5,7 +5,9 @@ A modular-monolith API and Worker on .NET 11, run locally with Aspire and deploy
 ## Prerequisites
 
 - .NET 11 SDK (the version in `global.json`)
-- Docker, or another OCI runtime, for the Azure SQL Database container and the Service Bus emulator (x64 or ARM64)
+- An Aspire container runtime for SQL and Service Bus. On Windows, [WSLc](https://aspire.dev/get-started/prerequisites/)
+  works alongside the Docker and Podman options. Check `aspire doctor` and select WSLc explicitly with
+  `$env:ASPIRE_CONTAINER_RUNTIME = 'wslc'` in PowerShell if necessary. Inside WSL use a Linux runtime such as Docker Engine.
 - For Azure: the Azure CLI (`az login`)
 
 The repository pins its .NET tools in `.config/dotnet-tools.json`. Restore them once per clone:
@@ -16,16 +18,32 @@ dotnet tool restore
 
 `dotnet aspire` and `dotnet ef` then run the pinned versions. A workstation-wide Aspire CLI works too, as `aspire`. If
 the first restore on a machine reports that a command "is not contained in the package", run it again
-([dotnet/sdk#53783](https://github.com/dotnet/sdk/issues/53783)).
+([dotnet/sdk#53783](https://github.com/dotnet/sdk/issues/53783)), or use `dotnet scripts/restore-tools.cs`, which
+retries once on that error. CI uses the script.
 
 ## Run locally
 
+Mint a development token before first startup to create the signing key. If a running API reports a missing
+signature key after your first mint, restart the API once.
+This project starts without modules. The placeholder scope `Example.Read` initializes the signing key
+and grants no permissions here. After adding a module, mint a new token with its declared scopes.
+
 ```
+dotnet scripts/dev-token.cs -- --scope Example.Read
 dotnet aspire run
 ```
 
+If trust appears stuck, check the Windows desktop for a prompt, even when launching from WSL. Run
+`dotnet dev-certs https --trust` interactively and verify with `dotnet dev-certs https --check --trust`.
+For Linux OpenSSL clients that still reject local HTTPS, [append the development trust directory](https://aspire.dev/app-host/certificate-configuration/)
+and restart the affected process. Adjust the default system directory for your distribution.
+
+```sh
+export SSL_CERT_DIR="${SSL_CERT_DIR:-/usr/lib/ssl/certs}:$HOME/.aspnet/dev-certs/trust"
+```
+
 The AppHost starts the Azure SQL Database container and the Service Bus emulator, applies the migrations (`migrations`), then starts
-the API and the Worker. The Aspire dashboard shows logs, traces and metrics. Scalar is at `/scalar/` on the API.
+the API and the Worker. The Aspire dashboard shows logs, traces and metrics. Select **Scalar** on the `api` resource to open the API explorer.
 
 The jobs are resources you start from the dashboard: `housekeeping`, `audit-retention`, `audit-erase`, `dlq-replay`,
 `smoke-test` and each module's jobs. In Azure each is a Container Apps Job, on a schedule or started by hand
@@ -63,7 +81,8 @@ dotnet test
 ```
 
 Unit, architecture and contract tests need nothing else. Integration and system tests start containers through Aspire,
-so they need Docker.
+so they need an Aspire container runtime. Each integration assembly owns a SQL container. On a constrained
+machine try `dotnet test --max-parallel-test-modules 2` to limit concurrent starts.
 
 The contract tests compare the API's OpenAPI document with `openapi/v1.json`, and each integration event's JSON Schema
 with `contracts/<subject>.schema.json`. When an API or event change is intended, update the snapshots and commit them
@@ -77,6 +96,12 @@ A breaking change to a published event (a removed or retyped property, a newly r
 a new version of the event instead (`OrderPlacedV2`).
 
 ## Code quality
+
+NuGet audits direct and transitive dependencies when you restore the solution or build a file-based script.
+Low, moderate, high and critical advisories (`NU1901`–`NU1904`) fail restore and any build that runs it.
+Use `dotnet nuget why FakeSurveyGenerator.slnx <PackageId>` to find which dependency brings in a vulnerable package, then update
+the package or the dependency that brings it in and commit the refreshed lock files.
+See [NuGet package auditing](https://learn.microsoft.com/en-us/nuget/concepts/auditing-packages).
 
 With the .NET 10 runtime installed alongside the .NET 11 SDK, run ReSharper InspectCode from the solution directory. Open `artifacts/inspectcode.html` to review the findings by file and inspection.
 
@@ -107,12 +132,22 @@ integration tests). The module starts with:
 
 `--with-example` adds one feature end to end: an aggregate, create and get endpoints, their migration and tests.
 
-The template then:
+Use a disposable module for learning and generate the real module without the example. If you keep the module,
+never delete a migration file by hand. For a **latest, unshipped, never applied** example, while the project
+still builds, run the [EF 11 removal command](https://learn.microsoft.com/ef/core/cli/dotnet) from the repository root.
 
-1. adds the four projects to the solution;
-2. references the module from the module catalog, `src/Modules/FakeSurveyGenerator.Modules`;
-3. restores;
-4. prints the line to add to `ModuleCatalog.All` in `src/Modules/FakeSurveyGenerator.Modules/ModuleCatalog.cs`.
+```
+dotnet ef migrations remove --offline -p src/Modules/Billing/FakeSurveyGenerator.Billing -c BillingDbContext
+```
+
+Inspect the reverted snapshot, remove the item mapping, domain, handlers, routes and tests, then scaffold the
+replacement and inspect its SQL. Keep the original `.boring-module.json`. If files were deleted, restore the matching
+migration, designer and snapshot first. Unwind disposable additions newest first. If already applied locally, roll
+the disposable database back or recreate it first. Keep shared or shipped migrations and retire features with a
+reviewed follow-up migration that preserves needed data. Avoid blind `--force` removal, which can roll back a database.
+
+The template adds four projects to the solution, references the module from the catalog and restores packages.
+Add the line it prints to `ModuleCatalog.All` in `src/Modules/FakeSurveyGenerator.Modules/ModuleCatalog.cs`.
 
 The catalog is the one list of modules: the API, the Worker, the MigrationService and the AppHost loop over it. The
 architecture tests fail, naming the missing line, until the module is listed. Then accept the new
@@ -121,6 +156,27 @@ CI restores in locked mode.
 
 `--allow-scripts yes` lets it run `dotnet sln add`. Without it, `dotnet new` asks first, and `--allow-scripts no` prints
 the command instead. Run it from the repository root: it adds the project references by searching upwards from there.
+
+## Endpoint conventions
+
+- `POST /items` creates a resource. Require an `Idempotency-Key`.
+- `POST /items/{id}/notes` changes an item. Require its ETag in `If-Match` (428 missing, 412 stale). The architecture
+  test treats `id` and names ending in `Id` as existing resources on non-GET routes. A replay key may be useful too.
+- For repeated changes, keep a module-local `LoadForChangeAsync(id, ifMatch, ct)` returning a union of the tracked
+  aggregate, `NotFoundError` and `PreconditionFailedError`. Apply access filters and includes there. Check
+  `ifMatch.Matches(entity)` and call `db.UseExpectedVersion(entity, ifMatch)` before returning the entity. After the
+  domain operation, still use `db.TrySaveChangesAsync` to catch a competing update.
+- For routes with constraints, name the endpoint with `.WithName("GetCalendar")`. Add a case before
+  `_ => null` in [AuthorizationRouteSamples.cs](tests/FakeSurveyGenerator.Testing/AuthorizationRouteSamples.cs).
+  This file is shared across modules so the solution-wide policy test and each module's authorization
+  matrix use the same values. Group cases by module and add only the values needed to satisfy constraints.
+  Keep scenario-specific overrides in the module's optional `routeValues` callback.
+  ```csharp
+  "GetCalendar" => new Dictionary<string, string> { ["countryCode"] = "ZA", ["year"] = "2030" },
+  ```
+- Subscribe using the publishing module's Contracts constant, e.g. `<Module>Topic.Name`. In an integration test,
+  `builder.Services.AddIntegrationEventDispatch(fixture.RegistryFor(module.Messaging))` brings in upstream publications
+  without registering other modules' handlers. Then call `module.AddWorker(builder)` with the fixture's SQL settings.
 
 ## Settings
 
@@ -132,17 +188,20 @@ Where a setting lives is decided by who owns it (`docs/runbooks.md` lists the on
   as environment variables on every app and job, so they roll back with each revision; the tests load the same file.
 - **Feature flags and runtime settings** (people change them without a deploy): App Configuration in Azure, the
   `feature_management` and `Runtime` sections of `appsettings.Development.json` locally.
-- **Secrets**: Key Vault. Never in files, environment variables or App Configuration values.
+- **Third-party secrets** go in Key Vault. See [external HTTP clients, jobs and test doubles](docs/external-services.md) for wiring and local development.
 
 The apps run as `Development` locally, `Testing` in tests, and `Dev` and `Prod` in Azure.
 
-To make an HTTP client's resilience settings configurable, bind a small options class of your own (timeouts, retry
-count) and copy its values into `HttpStandardResilienceOptions` in code. Binding `HttpStandardResilienceOptions` itself
+Use `ConfigureStandardBudget` on a named client to replace the default policy for that client. To make its settings
+configurable, bind a small options class of your own (timeouts, retry
+count) and [resolve the validated options](docs/external-services.md#timeouts-and-failures) in the
+`(services, options)` overload. Binding `HttpStandardResilienceOptions` itself
 fails the build with `EXTEXP0001`, because the configuration binding generator reaches its experimental retry budget.
 
 ## Caching
 
-Handlers that cache use `HybridCache`, which runs in memory in each replica. When a module needs a cache shared across
+Handlers that cache use `HybridCache`, which runs in memory in each replica. Each module job starts with a cold cache.
+When a module needs a cache shared across
 replicas, add a Redis L2. Handlers don't change, because HybridCache uses any registered `IDistributedCache`:
 
 1. AppHost: `builder.AddAzureManagedRedis("cache").RunAsContainer()`, a private endpoint for it
@@ -217,6 +276,7 @@ Grafana). Every alert links to its section in `docs/runbooks.md`. Optional setti
 - `Parameters__alert_webhook` (prod): a webhook for an incident tool.
 - `Parameters__sql_vcores`, `Parameters__api_max_replicas`, `Parameters__worker_max_replicas`,
   `Parameters__log_retention_days`, `Parameters__ingestion_alert_mb`, `Parameters__messages_per_replica`.
+- `Parameters__nat_gateway` (`true`): a NAT gateway on the Container Apps subnet, for a static egress IP.
 
 These are plain settings the AppHost reads (GitHub variable names allow only letters, digits and underscores). An Aspire
 parameter you add needs a name of letters, digits and hyphens; read a `Parameters__snake_case` variable into it with

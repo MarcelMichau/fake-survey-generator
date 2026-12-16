@@ -29,6 +29,24 @@ public sealed class IntegrationEventCompositionTests
     }
 
     [TestMethod]
+    [DataRow("{")]
+    [DataRow("null")]
+    public async Task Dispatch_CrossModuleInvalidBody_NamesThePublishedContract(string body)
+    {
+        var consumer = new MessagingDescription("consumer", [], [new("publisher", "receiver", [Consumer()])]);
+        var builder = Host.CreateApplicationBuilder();
+        builder.Services.AddIntegrationEventDispatch(new IntegrationEventRegistry([Publisher(), consumer]));
+        using var worker = builder.Build();
+        var dispatcher = worker.Services.GetRequiredService<IntegrationEventDispatcher>();
+        var message = new IncomingMessage("id", PublishedEvent.Subject, System.Text.Encoding.UTF8.GetBytes(body), null);
+
+        var result = await dispatcher.DispatchAsync("consumer", message, CancellationToken.None);
+
+        var poison = Assert.IsInstanceOfType<Poison>(result.Value);
+        StringAssert.Contains(poison.Reason, nameof(PublishedEvent));
+    }
+
+    [TestMethod]
     public void Compose_TwoContractsForTheSameSubject_NamesBothPublishers()
     {
         var other = new MessagingDescription("other", [PublishedIntegrationEvent.For(CompositionTestJsonContext.Default.ConflictingEvent)], []);

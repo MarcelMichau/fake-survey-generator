@@ -60,7 +60,7 @@ public sealed class DependencyRuleTests
                 .Select(reference => $"{SolutionAssemblies.NameOf(pair.Key)} references {reference.Name}"))
             .ToList();
 
-        AssertNoViolations(violations, "Only hosts may reference the service defaults.");
+        AssertNoViolations(violations, "Only hosts may reference the service defaults (rule 20).");
     }
 
     [TestMethod]
@@ -73,7 +73,7 @@ public sealed class DependencyRuleTests
                 .Select(reference => $"{SolutionAssemblies.NameOf(pair.Key)} references {reference.Name}: use FakeSurveyGenerator.Modularity"))
             .ToList();
 
-        AssertNoViolations(violations, "Only hosts may reference FakeSurveyGenerator.Platform (rule 11).");
+        AssertNoViolations(violations, "Only hosts may reference FakeSurveyGenerator.Platform (rule 20).");
     }
 
     [TestMethod]
@@ -86,7 +86,7 @@ public sealed class DependencyRuleTests
                 .Select(reference => $"{SolutionAssemblies.NameOf(pair.Key)} references {reference.Name}"))
             .ToList();
 
-        AssertNoViolations(violations, "Only hosts may reference the module catalog.");
+        AssertNoViolations(violations, "Only hosts may reference the module catalog (rule 20).");
     }
 
     [TestMethod]
@@ -169,11 +169,11 @@ public sealed class DependencyRuleTests
             .Where(reference => reference.Name!.StartsWith("Azure.Messaging.ServiceBus", StringComparison.Ordinal))
             .Select(reference => $"{SolutionAssemblies.NameOf(api)} references {reference.Name}")
             .ToList();
-        AssertNoViolations(direct, "The API writes outbox rows; it never talks to Service Bus (rule 9).");
+        AssertNoViolations(direct, "The API writes outbox rows; it never talks to Service Bus (rule 7).");
 
         var rule = Types().That().ResideInAssembly(api)
             .Should().NotDependOnAnyTypesThat().ResideInNamespaceMatching(@"^Azure\.Messaging\.ServiceBus(\..*)?$")
-            .Because("the API writes outbox rows; it never talks to Service Bus (rule 9)");
+            .Because("the API writes outbox rows; it never talks to Service Bus (rule 7)");
         AssertArchRule(rule);
     }
 

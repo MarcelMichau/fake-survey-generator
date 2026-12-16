@@ -33,10 +33,8 @@ public static class RuntimeSettings
             throw new ArgumentException($"Runtime settings live under '{SectionPrefix}'; '{section}' doesn't.", nameof(section));
         }
 
-        builder.Services.AddOptions<TOptions>()
-            .Configure<IConfiguration>((options, configuration) => bind(configuration.GetSection(section), options))
-            .ValidateOnStart();
-        builder.Services.AddSingleton<IValidateOptions<TOptions>, TValidator>();
+        builder.Services.AddOptionsWithValidateOnStart<TOptions, TValidator>()
+            .Configure<IConfiguration>((options, configuration) => bind(configuration.GetSection(section), options));
         builder.Services.TryAddSingleton<RuntimeSettingsMetrics>();
         builder.Services.AddSingleton<IRuntimeOptions<TOptions>>(services => new RuntimeOptions<TOptions>(
             section,

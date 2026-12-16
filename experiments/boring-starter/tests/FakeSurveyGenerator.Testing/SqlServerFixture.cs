@@ -3,11 +3,6 @@ using Aspire.Hosting.Testing;
 
 namespace FakeSurveyGenerator.Testing;
 
-/// <summary>
-/// One SQL Server container per test assembly, started from a SQL-only test AppHost (S08: the parameterless testing
-/// builder can't find AppHost metadata in a standalone test project). Start it from <c>[AssemblyInitialize]</c> and
-/// dispose it from <c>[AssemblyCleanup]</c>.
-/// </summary>
 public sealed class SqlServerFixture : IAsyncDisposable
 {
     public const string DatabaseName = "app-db";

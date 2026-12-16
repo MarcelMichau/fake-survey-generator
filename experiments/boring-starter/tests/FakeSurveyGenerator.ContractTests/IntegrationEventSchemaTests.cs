@@ -6,13 +6,6 @@ using FakeSurveyGenerator.SharedKernel;
 
 namespace FakeSurveyGenerator.ContractTests;
 
-/// <summary>
-/// Integration-event schemas (design-testing.md, layer 5). Each event in a module's <c>.Contracts</c> project gets a JSON
-/// Schema from its module's source-generated JSON metadata (what goes on the wire), committed as
-/// <c>contracts/&lt;subject&gt;.schema.json</c>. Any difference fails until the snapshot is updated, and a breaking change
-/// to an existing version fails outright: a breaking change needs a new <c>V2</c> type. CI compares with the base
-/// branch's snapshots (<c>CONTRACTS_BASELINE</c>), so an updated snapshot can't hide a breaking change.
-/// </summary>
 [TestClass]
 public sealed class IntegrationEventSchemaTests
 {

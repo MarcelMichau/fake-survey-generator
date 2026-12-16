@@ -41,9 +41,11 @@ public sealed class JobDescription
 
     public JobAccess Access { get; }
 
+    public IReadOnlyList<string> ExternalServices { get; private init; } = [];
+
     public static JobDescription For<TJob>(
         string name, string? schedule, JobAccess access, Action<IHostApplicationBuilder> configure,
-        Func<IServiceProvider, TJob>? factory = null) where TJob : class, IJob
+        Func<IServiceProvider, TJob>? factory = null, IReadOnlyList<string>? externalServices = null) where TJob : class, IJob
     {
         ArgumentNullException.ThrowIfNull(configure);
         return new JobDescription(name, schedule, access, builder =>
@@ -57,7 +59,7 @@ public sealed class JobDescription
             {
                 builder.Services.AddScoped<IJob>(factory);
             }
-        });
+        }) { ExternalServices = externalServices?.ToArray() ?? [] };
     }
 
     public void Register(IHostApplicationBuilder builder) => _register(builder);

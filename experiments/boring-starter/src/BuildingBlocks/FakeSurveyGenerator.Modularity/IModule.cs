@@ -17,6 +17,8 @@ public interface IModule
 
     IReadOnlyList<JobDescription> Jobs => [];
 
+    IReadOnlyList<ExternalHttpService> ExternalServices => [];
+
     void AddApi(IHostApplicationBuilder builder);
 
     void MapApi(IEndpointRouteBuilder api);

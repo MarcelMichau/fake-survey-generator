@@ -3,6 +3,7 @@ using FakeSurveyGenerator.Modularity;
 using FakeSurveyGenerator.Modularity.Jobs;
 using FakeSurveyGenerator.Modules;
 using FakeSurveyGenerator.SharedKernel;
+using FakeSurveyGenerator.Platform;
 using FakeSurveyGenerator.Platform.Jobs;
 
 namespace FakeSurveyGenerator.Worker.Jobs;
@@ -42,9 +43,11 @@ internal static class WorkerJobs
     {
         var builder = Host.CreateApplicationBuilder(args);
         builder.Configuration.AddCommandLine(args, PlatformJobs.SwitchMappings);
+        builder.AddExternalSecrets(builder.Environment.IsDevelopment());
         builder.AddServiceDefaults();
         if (registration.ModuleName is not null)
         {
+            builder.AddApplicationCache();
             builder.Services.AddCurrentActor();
             builder.Services.AddOutboxMessaging(ModuleCatalog.Messaging);
         }

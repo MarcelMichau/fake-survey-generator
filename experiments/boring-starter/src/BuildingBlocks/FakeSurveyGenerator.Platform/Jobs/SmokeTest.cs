@@ -1,10 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using System.Net;
-using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using FakeSurveyGenerator.Modularity;
 using FakeSurveyGenerator.Modularity.Jobs;
 
 namespace FakeSurveyGenerator.Platform.Jobs;
@@ -73,16 +73,16 @@ internal static class SmokeTestRegistration
 {
     public static void Configure(IHostApplicationBuilder builder)
     {
-        builder.Services.AddOptions<SmokeTestOptions>().BindConfiguration(SmokeTestOptions.SectionName).ValidateOnStart();
-        builder.Services.AddSingleton<IValidateOptions<SmokeTestOptions>, SmokeTestOptionsValidator>();
+        builder.Services.AddOptionsWithValidateOnStart<SmokeTestOptions, SmokeTestOptionsValidator>()
+            .BindConfiguration(SmokeTestOptions.SectionName);
         builder.Services.AddHttpClient<SmokeTest>((provider, client) =>
-            client.BaseAddress = provider.GetRequiredService<IOptions<SmokeTestOptions>>().Value.ApiBaseAddress);
-        builder.Services.Configure<HttpStandardResilienceOptions>($"{nameof(SmokeTest)}-standard", resilience =>
-        {
-            resilience.AttemptTimeout.Timeout = TimeSpan.FromSeconds(30);
-            resilience.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(90);   // at least twice the attempt timeout
-            resilience.Retry.MaxRetryAttempts = 6;
-            resilience.TotalRequestTimeout.Timeout = TimeSpan.FromMinutes(3);
-        });
+            client.BaseAddress = provider.GetRequiredService<IOptions<SmokeTestOptions>>().Value.ApiBaseAddress)
+            .ConfigureStandardBudget(resilience =>
+            {
+                resilience.AttemptTimeout.Timeout = TimeSpan.FromSeconds(30);
+                resilience.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(90);   // at least twice the attempt timeout
+                resilience.Retry.MaxRetryAttempts = 6;
+                resilience.TotalRequestTimeout.Timeout = TimeSpan.FromMinutes(3);
+            });
     }
 }

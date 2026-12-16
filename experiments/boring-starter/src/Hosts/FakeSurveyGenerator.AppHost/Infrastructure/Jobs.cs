@@ -18,7 +18,7 @@ internal static class Jobs
 
     public static IReadOnlyList<DatabasePrincipal> AddJobs(
         this IDistributedApplicationBuilder builder, IEnumerable<JobDescription> descriptions, EnvironmentProfile profile, AppDependencies dependencies, IResourceBuilder<DotnetProjectResource> migrations,
-        IReadOnlyList<KeyValuePair<string, string>> sharedSettings)
+        IReadOnlyList<KeyValuePair<string, string>> sharedSettings, ExternalReferences external)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(dependencies);
@@ -30,6 +30,7 @@ internal static class Jobs
                 .WithArgs("job", description.Name)
                 .WithEnvironment("DOTNET_ENVIRONMENT", profile.AppEnvironment)
                 .WithSharedSettings(sharedSettings);
+            external.Attach(job, description.ExternalServices);
             var usesDatabase = (description.Access & (JobAccess.Database | JobAccess.AuditRetention | JobAccess.AuditErase)) != 0;
             var usesServiceBus = description.Access.HasFlag(JobAccess.ServiceBus);
 
@@ -99,11 +100,7 @@ internal static class Jobs
         job.Configuration.ReplicaRetryLimit = 0;
         if (database is not null)
         {
-            job.Template.Containers.Single().Value!.Env.Add(new ContainerAppEnvironmentVariable
-            {
-                Name = $"ConnectionStrings__{database.Resource.Name}",
-                Value = database.Resource.ConnectionStringExpression.AsProvisioningParameter(infra, "appDatabase"),
-            });
+            job.Template.Containers.Single().Value!.Env.Add(Data.RuntimeDatabaseVariable(infra, database));
         }
     }
 }
