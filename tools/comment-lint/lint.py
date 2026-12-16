@@ -8,7 +8,8 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
-from tree_sitter_language_pack import get_parser
+from tree_sitter import Parser
+from tree_sitter_language_pack import get_language
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -46,7 +47,7 @@ class Comment:
 
 @cache
 def parser(language):
-    return get_parser(language)
+    return Parser(get_language(language))
 
 
 def comment_spans(path, source):
