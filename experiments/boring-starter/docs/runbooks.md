@@ -294,14 +294,16 @@ dotnet scripts/external-id.cs -- teardown --subscription <subscription-id>
 
 ## Cost budget
 
-`dev` has a monthly budget of USD 75 on its resource group, emailing at 80% of actual and 100% of forecast spend.
+`dev` has a monthly budget of ZAR 200 on its resource group, emailing at 80% of actual and 100% of forecast spend. The
+Budgets API reads `amount` in the subscription's billing currency, ZAR here. The subscription's credit limit is
+ZAR 900, so the budget stays well below it.
 Budgets are billing guardrails, not part of the application, so the AppHost doesn't own them. Create it once after the
 first deploy. `az consumption budget create` can't set notifications, so call the Budgets API directly, with
 `startDate` set to the first day of the current month:
 
 ```
 cat > budget.json <<'JSON'
-{ "properties": { "category": "Cost", "amount": 75, "timeGrain": "Monthly",
+{ "properties": { "category": "Cost", "amount": 200, "timeGrain": "Monthly",
   "timePeriod": { "startDate": "<yyyy-mm-01>T00:00:00Z", "endDate": "2027-12-31T00:00:00Z" },
   "notifications": {
     "actual80": { "enabled": true, "operator": "GreaterThanOrEqualTo", "threshold": 80, "thresholdType": "Actual", "contactEmails": ["<address>"] },

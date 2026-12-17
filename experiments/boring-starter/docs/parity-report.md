@@ -162,7 +162,7 @@ Date: 2026-12-10. The `dev` environment runs in its own resource group, `rg-fake
 | Analysis | Its own Foundry resource with `Microsoft-Decision-1.1` on Global Standard, Entra-only auth, from the AppHost (experiment ADRs 0009 and 0010) |
 | Data and messaging | The starter's defaults: serverless Azure SQL behind a private endpoint, Service Bus, App Configuration, Key Vault, Log Analytics, alerts, dashboard and the 5-minute smoke-test job |
 | Cache | None (Redis waits for the remaining-parity milestone) |
-| Cost guardrail | USD 75 monthly budget on the resource group (runbook: "Cost budget") |
+| Cost guardrail | ZAR 200 monthly budget on the resource group (runbook: "Cost budget") |
 
 The first successful deploy ran 99 steps in 10m 7s, of which provisioning SQL took 3m 22s and building the API image 2m 16s. A redeploy with UI and Entra changes took 3m 43s. After it reported success, the old revision kept answering for a few minutes until it finished deprovisioning, so a post-deploy check can briefly see the previous UI.
 
