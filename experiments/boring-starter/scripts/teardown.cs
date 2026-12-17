@@ -35,7 +35,7 @@ root.SetAction(async (parse, cancellationToken) =>
     var subscriptionId = parse.GetValue(subscription);
     var appName = "FakeSurveyGenerator".ToLowerInvariant().Replace('.', '-');
     var resourceGroup = $"rg-{appName}-{env}";
-    string[] registrations = [$"{appName}-api-{env}", $"{appName}-docs-{env}"];
+    string[] registrations = [$"{appName}-api-{env}", $"{appName}-docs-{env}", $"{appName}-ui-{env}"];
     var tenantId = parse.GetValue(tenant) ?? await Tenant.ForSubscriptionAsync(subscriptionId, cancellationToken);
 
     Out.Step($"Plan for {env} (tenant {tenantId}, subscription {subscriptionId})");
