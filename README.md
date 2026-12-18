@@ -286,11 +286,10 @@ are not needed. Commit the generated client file. CI checks for contract drift a
 running browser tests. Orval is installed in the separate tooling package, and the UI type-checks the generated
 client with TypeScript 7.
 
-The authenticated client adds an Auth0 bearer token and forwards the request's abort signal.
-TanStack Query shares requests, cancels abandoned reads, and updates or invalidates survey caches after creation
-and deletion. Each authenticated session has its own
-query client; changing users or logging out clears the previous cache. Queries and mutations do not retry
-automatically, and user registration must complete before survey actions become available.
+The authenticated client adds an Auth0 bearer token and forwards the request's abort signal. TanStack Query shares
+requests, cancels abandoned reads, and updates or invalidates survey caches after creation and deletion. Each authenticated
+session has its own query client. Changing users or logging out clears the previous cache. Queries and mutations do not
+retry automatically, and user registration must complete before survey actions become available.
 
 The session query module enforces registration readiness for every Survey read and mutation, including manual refreshes;
 disabled controls are presentation, not the only safeguard. Requested reads resume after successful registration, while

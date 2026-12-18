@@ -2,6 +2,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ApiError, validationFields } from "../api/ApiError";
 import { dataForStatus } from "../api/fetchApi";
 import {
+	analyzeSurvey,
+	createSurvey,
+	deleteSurvey,
+	getUserSurveys,
+} from "../api/generated";
+import {
 	useRegisteredSurveyMutation,
 	useRegisteredSurveyQuery,
 	useSurveySession,
@@ -27,7 +33,7 @@ export function useUserSurveys(enabled: boolean) {
 		queryKey: surveyKeys.list(userId),
 		enabled,
 		queryFn: async ({ signal }) => {
-			const response = await client.getUserSurveys({ signal });
+			const response = await client(getUserSurveys, { signal });
 			const data = dataForStatus(response, 200);
 			if (data !== undefined) return data;
 			throw new ApiError("Failed to fetch surveys", response.status);
@@ -41,9 +47,11 @@ export function useCreateSurvey() {
 	const session = useSurveySession();
 	return useRegisteredSurveyMutation({
 		mutationFn: async (body: CreateSurveyCommand) => {
-			const response = await client.createSurvey(body, {
-				signal: session.signal,
-			});
+			const response = await client(
+				createSurvey,
+				{ signal: session.signal },
+				body,
+			);
 			const data = dataForStatus(response, 201);
 			if (data !== undefined) return data;
 			throw new ApiError(
@@ -69,9 +77,11 @@ export function useAnalyzeSurvey() {
 	const session = useSurveySession();
 	return useRegisteredSurveyMutation({
 		mutationFn: async (body: AnalyzeSurveyCommand) => {
-			const response = await client.analyzeSurvey(body, {
-				signal: session.signal,
-			});
+			const response = await client(
+				analyzeSurvey,
+				{ signal: session.signal },
+				body,
+			);
 			const data = dataForStatus(response, 200);
 			if (data !== undefined) return data;
 			throw new ApiError(
@@ -89,9 +99,11 @@ export function useDeleteSurvey() {
 	const session = useSurveySession();
 	return useRegisteredSurveyMutation({
 		mutationFn: async (id: number) => {
-			const { status } = await client.deleteSurvey(id, {
-				signal: session.signal,
-			});
+			const { status } = await client(
+				deleteSurvey,
+				{ signal: session.signal },
+				id,
+			);
 			if (status < 200 || status >= 300)
 				throw new ApiError("Failed to delete survey", status);
 			return id;

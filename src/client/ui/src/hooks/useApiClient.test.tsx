@@ -1,6 +1,7 @@
 import { useAuth0 } from "@auth0/auth0-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
+import { deleteSurvey, getSurvey } from "../api/generated";
 import { useApiClient } from "./useApiClient";
 
 type ApiClient = ReturnType<typeof useApiClient>;
@@ -34,7 +35,7 @@ describe("Authenticated API client", () => {
 			.mockResolvedValue(new Response(null, { status: 204 }));
 		const client = await renderClient();
 
-		await client.deleteSurvey(42);
+		await client(deleteSurvey, {}, 42);
 
 		expect(fetch).toHaveBeenCalledOnce();
 		const request = fetch.mock.calls[0][0] as Request;
@@ -57,7 +58,7 @@ describe("Authenticated API client", () => {
 		const client = await renderClient();
 		const controller = new AbortController();
 
-		const result = client.getSurvey(42, { signal: controller.signal });
+		const result = client(getSurvey, { signal: controller.signal }, 42);
 		expect(getAccessTokenSilently).toHaveBeenCalledOnce();
 		controller.abort();
 		resolveToken("test-token");

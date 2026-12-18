@@ -1,5 +1,6 @@
 import { ApiError } from "../api/ApiError";
 import { dataForStatus } from "../api/fetchApi";
+import { getSurvey } from "../api/generated";
 import {
 	useRegisteredSurveyQuery,
 	useSurveySession,
@@ -16,7 +17,7 @@ export function useSurveyFetch(surveyId: number | null) {
 		enabled,
 		queryFn: async ({ signal }) => {
 			if (surveyId === null) throw new Error("A survey ID is required");
-			const response = await client.getSurvey(surveyId, { signal });
+			const response = await client(getSurvey, { signal }, surveyId);
 			const data = dataForStatus(response, 200);
 			if (data !== undefined) return data;
 			throw new ApiError(

@@ -13,6 +13,7 @@ import { useApiClient } from "../hooks/useApiClient";
 import type { UserModel } from "../types";
 import { ApiError } from "./ApiError";
 import { dataForStatus } from "./fetchApi";
+import { register } from "./generated";
 
 export const registrationKey = (userId: string | undefined) =>
 	["user-registration", userId] as const;
@@ -40,7 +41,7 @@ export function SurveySession({
 			if (!userId)
 				throw new ApiError("User registration requires authentication.", 0);
 			signal.throwIfAborted();
-			const response = await client.register({ signal });
+			const response = await client(register, { signal });
 			signal.throwIfAborted();
 			const data = dataForStatus(response, 200, 201);
 			if (data !== undefined) return data;

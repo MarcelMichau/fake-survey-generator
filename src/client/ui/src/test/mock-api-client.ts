@@ -1,7 +1,5 @@
 import { createApiClient } from "../api/createApiClient";
 
-export { createApiClient as testApiClient };
-
 type MockResponse = {
 	status?: number;
 	ok?: boolean;

@@ -11,8 +11,9 @@ import {
 	useUserSurveys,
 } from "../hooks/useSurveys";
 import { useUserRegistration } from "../hooks/useUserRegistration";
-import { mockApiClient, testApiClient } from "../test/mock-api-client";
+import { mockApiClient } from "../test/mock-api-client";
 import { ApiQueryProvider } from "./ApiQueryProvider";
+import { createApiClient } from "./createApiClient";
 
 vi.mock("../hooks/useApiClient");
 
@@ -350,7 +351,7 @@ describe("Authenticated Survey readiness", () => {
 				);
 			});
 		});
-		vi.mocked(useApiClient).mockReturnValue(testApiClient(fetch));
+		vi.mocked(useApiClient).mockReturnValue(createApiClient(fetch));
 		const probe = await mountWorkflow();
 		await expect.poll(() => requestSignal).toBeDefined();
 		try {
@@ -386,7 +387,7 @@ describe("Authenticated Survey readiness", () => {
 				);
 			});
 		});
-		vi.mocked(useApiClient).mockReturnValue(testApiClient(fetch));
+		vi.mocked(useApiClient).mockReturnValue(createApiClient(fetch));
 		const probe = await mountWorkflow(false);
 		await expect
 			.element(probe.screen.getByText("Registered"))

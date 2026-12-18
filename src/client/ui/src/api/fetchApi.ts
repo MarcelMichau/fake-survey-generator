@@ -1,4 +1,4 @@
-type ApiRequestOptions = RequestInit & { transport?: typeof fetch };
+export type ApiRequestOptions = RequestInit & { transport?: typeof fetch };
 
 export async function fetchApi<T>(
 	url: string,
@@ -12,23 +12,22 @@ export async function fetchApi<T>(
 			data = JSON.parse(body);
 		} catch (error) {
 			if (response.ok || !(error instanceof SyntaxError)) throw error;
-			data = body;
 		}
 	}
 	return { data, status: response.status, headers: response.headers } as T;
 }
 
 export function dataForStatus<
-	Response extends { status: number; data: unknown },
-	Status extends Response["status"],
+	ApiResult extends { status: number; data: unknown },
+	Status extends ApiResult["status"],
 >(
-	response: Response,
+	response: ApiResult,
 	...statuses: Status[]
-): Extract<Response, { status: Status }>["data"] | undefined {
+): Extract<ApiResult, { status: Status }>["data"] | undefined {
 	if (
 		response.data == null ||
 		!statuses.some((status) => response.status === status)
 	)
 		return undefined;
-	return response.data as Extract<Response, { status: Status }>["data"];
+	return response.data as Extract<ApiResult, { status: Status }>["data"];
 }
