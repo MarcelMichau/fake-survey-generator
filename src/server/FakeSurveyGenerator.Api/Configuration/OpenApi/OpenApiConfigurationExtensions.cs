@@ -75,7 +75,6 @@ internal sealed class OAuth2SecuritySchemeTransformer(IConfiguration configurati
             Contact = new OpenApiContact
             {
                 Name = "Marcel Michau",
-                Email = string.Empty,
                 Url = new Uri("https://marcelmichau.dev")
             }
         };

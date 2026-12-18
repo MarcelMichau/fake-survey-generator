@@ -25,7 +25,7 @@ LANGUAGES = {
     ".xml": "xml", ".yaml": "yaml", ".yml": "yaml",
 }
 GENERATED = {
-    "src/client/ui/src/api/generated.d.ts",
+    "src/client/ui/src/api/generated.ts",
     "src/server/FakeSurveyGenerator.Application/Infrastructure/Migrations/20231021132053_CleanState.cs",
     "src/server/FakeSurveyGenerator.Application/Infrastructure/Migrations/20231021132053_CleanState.Designer.cs",
     "src/server/FakeSurveyGenerator.Application/Infrastructure/Migrations/SurveyContextModelSnapshot.cs",

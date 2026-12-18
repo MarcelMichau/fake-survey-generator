@@ -1,6 +1,5 @@
 import { useAuth0 } from "@auth0/auth0-react";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
-import createClient from "openapi-fetch";
 import { act, StrictMode, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render as browserRender } from "vitest-browser-react";
@@ -15,7 +14,7 @@ import { useUserRegistration } from "../hooks/useUserRegistration";
 import { render } from "../test/test-utils";
 import type { SurveyModel } from "../types";
 import { ApiQueryProvider } from "./ApiQueryProvider";
-import type { paths } from "./generated";
+import { createApiClient } from "./createApiClient";
 import { registrationKey, useRegisteredSurveyMutation } from "./SurveySession";
 
 vi.mock("../hooks/useApiClient");
@@ -60,9 +59,7 @@ describe("Survey query lifecycle", () => {
 
 	it("shares concurrent detail requests, including StrictMode replay", async () => {
 		const fetch = vi.fn(async () => response(survey));
-		vi.mocked(useApiClient).mockReturnValue(
-			createClient<paths>({ baseUrl: window.location.origin, fetch }),
-		);
+		vi.mocked(useApiClient).mockReturnValue(createApiClient(fetch));
 		const screen = await render(
 			<StrictMode>
 				<Detail id={1} />
@@ -88,9 +85,7 @@ describe("Survey query lifecycle", () => {
 			}
 			return response({ ...survey, id: 2, topic: "New survey" });
 		});
-		vi.mocked(useApiClient).mockReturnValue(
-			createClient<paths>({ baseUrl: window.location.origin, fetch }),
-		);
+		vi.mocked(useApiClient).mockReturnValue(createApiClient(fetch));
 		const screen = await render(<Detail id={1} />);
 		await expect.poll(() => previousSignal).toBeDefined();
 		await screen.rerender(<Detail id={2} />);
@@ -101,25 +96,29 @@ describe("Survey query lifecycle", () => {
 			.not.toBeInTheDocument();
 	});
 
-	it("clears displayed stale data after a refresh fails", async () => {
-		const fetch = vi
-			.fn()
-			.mockResolvedValueOnce(response(survey))
-			.mockResolvedValue(response({}, 403));
-		vi.mocked(useApiClient).mockReturnValue(
-			createClient<paths>({ baseUrl: window.location.origin, fetch }),
-		);
-		const screen = await render(<Detail id={1} />);
-		await expect.element(screen.getByText(survey.topic)).toBeInTheDocument();
-		await screen.getByRole("button", { name: "Refresh detail" }).click();
-		await expect
-			.element(screen.getByText("Something did not go as planned"))
-			.toBeInTheDocument();
-		await expect
-			.element(screen.getByText(survey.topic))
-			.not.toBeInTheDocument();
-		expect(fetch).toHaveBeenCalledTimes(2);
-	});
+	it.each([
+		["JSON 403", () => response({}, 403)],
+		["HTML 502", () => new Response("<h1>Bad Gateway</h1>", { status: 502 })],
+	] as const)(
+		"clears stale data and shows an API error for a %s refresh failure",
+		async (_, failure) => {
+			const fetch = vi
+				.fn()
+				.mockResolvedValueOnce(response(survey))
+				.mockResolvedValue(failure());
+			vi.mocked(useApiClient).mockReturnValue(createApiClient(fetch));
+			const screen = await render(<Detail id={1} />);
+			await expect.element(screen.getByText(survey.topic)).toBeInTheDocument();
+			await screen.getByRole("button", { name: "Refresh detail" }).click();
+			await expect
+				.element(screen.getByText("Something did not go as planned"))
+				.toBeInTheDocument();
+			await expect
+				.element(screen.getByText(survey.topic))
+				.not.toBeInTheDocument();
+			expect(fetch).toHaveBeenCalledTimes(2);
+		},
+	);
 
 	it("seeds created details and refreshes the existing list", async () => {
 		let created = false;
@@ -132,9 +131,7 @@ describe("Survey query lifecycle", () => {
 				return response(created ? [survey] : []);
 			throw new Error("Creation should seed the detail cache");
 		});
-		vi.mocked(useApiClient).mockReturnValue(
-			createClient<paths>({ baseUrl: window.location.origin, fetch }),
-		);
+		vi.mocked(useApiClient).mockReturnValue(createApiClient(fetch));
 		function Create() {
 			const list = useUserSurveys(true);
 			const mutation = useCreateSurvey();
@@ -179,9 +176,7 @@ describe("Survey query lifecycle", () => {
 				return response(deleted ? [] : [survey]);
 			return response(survey);
 		});
-		vi.mocked(useApiClient).mockReturnValue(
-			createClient<paths>({ baseUrl: window.location.origin, fetch }),
-		);
+		vi.mocked(useApiClient).mockReturnValue(createApiClient(fetch));
 		function Delete() {
 			const list = useUserSurveys(true);
 			const mutation = useDeleteSurvey();
@@ -210,9 +205,7 @@ describe("Survey query lifecycle", () => {
 			const fetch = vi.fn(async () =>
 				operation === "creation" ? response(survey, 201) : response(null, 204),
 			);
-			vi.mocked(useApiClient).mockReturnValue(
-				createClient<paths>({ baseUrl: window.location.origin, fetch }),
-			);
+			vi.mocked(useApiClient).mockReturnValue(createApiClient(fetch));
 			let workflow:
 				| {
 						cache: QueryClient;
@@ -279,9 +272,7 @@ describe("Survey query lifecycle", () => {
 		"propagates readiness loss during cache synchronization (cache also rejects: %s)",
 		async (cacheRejects) => {
 			const fetch = vi.fn(async () => response(survey, 201));
-			vi.mocked(useApiClient).mockReturnValue(
-				createClient<paths>({ baseUrl: window.location.origin, fetch }),
-			);
+			vi.mocked(useApiClient).mockReturnValue(createApiClient(fetch));
 			let workflow:
 				| { cache: QueryClient; creation: ReturnType<typeof useCreateSurvey> }
 				| undefined;
@@ -332,9 +323,7 @@ describe("Survey query lifecycle", () => {
 	);
 
 	it("does not swallow unrelated success callback failures as cache failures", async () => {
-		vi.mocked(useApiClient).mockReturnValue(
-			createClient<paths>({ baseUrl: window.location.origin }),
-		);
+		vi.mocked(useApiClient).mockReturnValue(createApiClient());
 		const callbackError = new Error("Unrelated success callback failed");
 		let mutation:
 			| ReturnType<typeof useRegisteredSurveyMutation<number, void>>
@@ -377,9 +366,7 @@ describe("Survey query lifecycle", () => {
 					: { ...survey, topic: "Other user's survey" },
 			);
 		});
-		vi.mocked(useApiClient).mockReturnValue(
-			createClient<paths>({ baseUrl: window.location.origin, fetch }),
-		);
+		vi.mocked(useApiClient).mockReturnValue(createApiClient(fetch));
 		const screen = await browserRender(
 			<ApiQueryProvider>
 				<Detail id={1} />
@@ -411,9 +398,7 @@ describe("Survey query lifecycle", () => {
 
 	it("shares idempotent registration across StrictMode subscribers", async () => {
 		const fetch = vi.fn(async () => response({ id: 1 }, 201));
-		vi.mocked(useApiClient).mockReturnValue(
-			createClient<paths>({ baseUrl: window.location.origin, fetch }),
-		);
+		vi.mocked(useApiClient).mockReturnValue(createApiClient(fetch));
 		function Registration() {
 			const registration = useUserRegistration();
 			return (

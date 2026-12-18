@@ -12,6 +12,8 @@ import { createContext, type ReactNode, useContext, useState } from "react";
 import { useApiClient } from "../hooks/useApiClient";
 import type { UserModel } from "../types";
 import { ApiError } from "./ApiError";
+import { dataForStatus } from "./fetchApi";
+import { register } from "./generated";
 
 export const registrationKey = (userId: string | undefined) =>
 	["user-registration", userId] as const;
@@ -39,17 +41,14 @@ export function SurveySession({
 			if (!userId)
 				throw new ApiError("User registration requires authentication.", 0);
 			signal.throwIfAborted();
-			const { data, response } = await client.POST("/api/user/register", {
-				signal,
-			});
+			const response = await client(register, { signal });
 			signal.throwIfAborted();
-			if (!response.ok || !data) {
-				throw new ApiError(
-					"Oops, something went wrong with registering a user.",
-					response.status,
-				);
-			}
-			return data;
+			const data = dataForStatus(response, 200, 201);
+			if (data !== undefined) return data;
+			throw new ApiError(
+				"Oops, something went wrong with registering a user.",
+				response.status,
+			);
 		},
 	});
 

@@ -1,5 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError, validationFields } from "../api/ApiError";
+import { dataForStatus } from "../api/fetchApi";
+import {
+	analyzeSurvey,
+	createSurvey,
+	deleteSurvey,
+	getUserSurveys,
+} from "../api/generated";
 import {
 	useRegisteredSurveyMutation,
 	useRegisteredSurveyQuery,
@@ -26,12 +33,10 @@ export function useUserSurveys(enabled: boolean) {
 		queryKey: surveyKeys.list(userId),
 		enabled,
 		queryFn: async ({ signal }) => {
-			const { data, response } = await client.GET("/api/survey/user", {
-				signal,
-			});
-			if (!response.ok || !data)
-				throw new ApiError("Failed to fetch surveys", response.status);
-			return data;
+			const response = await client(getUserSurveys, { signal });
+			const data = dataForStatus(response, 200);
+			if (data !== undefined) return data;
+			throw new ApiError("Failed to fetch surveys", response.status);
 		},
 	});
 }
@@ -42,18 +47,18 @@ export function useCreateSurvey() {
 	const session = useSurveySession();
 	return useRegisteredSurveyMutation({
 		mutationFn: async (body: CreateSurveyCommand) => {
-			const { data, error, response } = await client.POST("/api/survey", {
+			const response = await client(
+				createSurvey,
+				{ signal: session.signal },
 				body,
-				signal: session.signal,
-			});
-			if (response.status !== 201 || !data) {
-				throw new ApiError(
-					"Please try again or create an issue on GitHub",
-					response.status,
-					response.status === 422 ? validationFields(error) : [],
-				);
-			}
-			return data;
+			);
+			const data = dataForStatus(response, 201);
+			if (data !== undefined) return data;
+			throw new ApiError(
+				"Please try again or create an issue on GitHub",
+				response.status,
+				response.status === 422 ? validationFields(response.data) : [],
+			);
 		},
 		onCacheSync: async (survey) => {
 			const key = surveyKeys.detail(session.userId, survey.id);
@@ -72,18 +77,18 @@ export function useAnalyzeSurvey() {
 	const session = useSurveySession();
 	return useRegisteredSurveyMutation({
 		mutationFn: async (body: AnalyzeSurveyCommand) => {
-			const { data, error, response } = await client.POST(
-				"/api/survey/analyze",
-				{ body, signal: session.signal },
+			const response = await client(
+				analyzeSurvey,
+				{ signal: session.signal },
+				body,
 			);
-			if (!response.ok || !data) {
-				throw new ApiError(
-					"Survey analysis is temporarily unavailable. Please try again.",
-					response.status,
-					response.status === 422 ? validationFields(error) : [],
-				);
-			}
-			return data;
+			const data = dataForStatus(response, 200);
+			if (data !== undefined) return data;
+			throw new ApiError(
+				"Survey analysis is temporarily unavailable. Please try again.",
+				response.status,
+				response.status === 422 ? validationFields(response.data) : [],
+			);
 		},
 	});
 }
@@ -94,12 +99,13 @@ export function useDeleteSurvey() {
 	const session = useSurveySession();
 	return useRegisteredSurveyMutation({
 		mutationFn: async (id: number) => {
-			const { response } = await client.DELETE("/api/survey/{id}", {
-				params: { path: { id } },
-				signal: session.signal,
-			});
-			if (!response.ok)
-				throw new ApiError("Failed to delete survey", response.status);
+			const { status } = await client(
+				deleteSurvey,
+				{ signal: session.signal },
+				id,
+			);
+			if (status < 200 || status >= 300)
+				throw new ApiError("Failed to delete survey", status);
 			return id;
 		},
 		onCacheSync: async (id) => {

@@ -22,7 +22,8 @@ internal static class SurveyEndpoints
 
             surveyGroup.MapGet("/{id:int}", GetSurvey)
                 .WithName(nameof(GetSurvey))
-                .WithSummary("Retrieves a specific Survey");
+                .WithSummary("Retrieves a specific Survey")
+                .ProducesProblem(StatusCodes.Status404NotFound);
 
             surveyGroup.MapGet("/user", GetUserSurveys)
                 .WithName(nameof(GetUserSurveys))
@@ -40,7 +41,8 @@ internal static class SurveyEndpoints
 
             surveyGroup.MapDelete("/{id:int}", DeleteSurvey)
                 .WithName(nameof(DeleteSurvey))
-                .WithSummary("Deletes a Survey owned by the current user");
+                .WithSummary("Deletes a Survey owned by the current user")
+                .ProducesProblem(StatusCodes.Status404NotFound);
         }
     }
 

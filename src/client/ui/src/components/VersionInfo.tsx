@@ -1,6 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "../api/ApiError";
-import { publicClient } from "../api/publicClient";
+import { createApiClient } from "../api/createApiClient";
+import { dataForStatus } from "../api/fetchApi";
+import { getVersionInformation } from "../api/generated";
+
+const requestApi = createApiClient();
 
 const badge =
 	"border-2 border-line bg-panel px-2 py-0.5 font-mono text-xs uppercase text-paper";
@@ -10,12 +14,10 @@ const VersionInfo = () => {
 		queryKey: ["api-version"],
 		staleTime: Infinity,
 		queryFn: async ({ signal }) => {
-			const { data, response } = await publicClient.GET("/api/admin/version", {
-				signal,
-			});
-			if (!response.ok || !data)
-				throw new ApiError("API version unavailable", response.status);
-			return data;
+			const response = await requestApi(getVersionInformation, { signal });
+			const data = dataForStatus(response, 200);
+			if (data !== undefined) return data;
+			throw new ApiError("API version unavailable", response.status);
 		},
 	});
 
