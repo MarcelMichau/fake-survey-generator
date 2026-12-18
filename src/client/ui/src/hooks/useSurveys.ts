@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError, validationFields } from "../api/ApiError";
+import { dataForStatus } from "../api/fetchApi";
 import {
 	useRegisteredSurveyMutation,
 	useRegisteredSurveyQuery,
@@ -26,10 +27,10 @@ export function useUserSurveys(enabled: boolean) {
 		queryKey: surveyKeys.list(userId),
 		enabled,
 		queryFn: async ({ signal }) => {
-			const { data, status } = await client.getUserSurveys({ signal });
-			if (status !== 200 || !Array.isArray(data))
-				throw new ApiError("Failed to fetch surveys", status);
-			return data;
+			const response = await client.getUserSurveys({ signal });
+			const data = dataForStatus(response, 200);
+			if (data !== undefined) return data;
+			throw new ApiError("Failed to fetch surveys", response.status);
 		},
 	});
 }
@@ -40,17 +41,16 @@ export function useCreateSurvey() {
 	const session = useSurveySession();
 	return useRegisteredSurveyMutation({
 		mutationFn: async (body: CreateSurveyCommand) => {
-			const { data, status } = await client.createSurvey(body, {
+			const response = await client.createSurvey(body, {
 				signal: session.signal,
 			});
-			if (status !== 201 || data?.id === undefined) {
-				throw new ApiError(
-					"Please try again or create an issue on GitHub",
-					status,
-					status === 422 ? validationFields(data) : [],
-				);
-			}
-			return data;
+			const data = dataForStatus(response, 201);
+			if (data !== undefined) return data;
+			throw new ApiError(
+				"Please try again or create an issue on GitHub",
+				response.status,
+				response.status === 422 ? validationFields(response.data) : [],
+			);
 		},
 		onCacheSync: async (survey) => {
 			const key = surveyKeys.detail(session.userId, survey.id);
@@ -69,17 +69,16 @@ export function useAnalyzeSurvey() {
 	const session = useSurveySession();
 	return useRegisteredSurveyMutation({
 		mutationFn: async (body: AnalyzeSurveyCommand) => {
-			const { data, status } = await client.analyzeSurvey(body, {
+			const response = await client.analyzeSurvey(body, {
 				signal: session.signal,
 			});
-			if (status !== 200 || !data?.warnings) {
-				throw new ApiError(
-					"Survey analysis is temporarily unavailable. Please try again.",
-					status,
-					status === 422 ? validationFields(data) : [],
-				);
-			}
-			return data;
+			const data = dataForStatus(response, 200);
+			if (data !== undefined) return data;
+			throw new ApiError(
+				"Survey analysis is temporarily unavailable. Please try again.",
+				response.status,
+				response.status === 422 ? validationFields(response.data) : [],
+			);
 		},
 	});
 }

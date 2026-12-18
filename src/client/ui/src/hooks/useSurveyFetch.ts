@@ -1,4 +1,5 @@
 import { ApiError } from "../api/ApiError";
+import { dataForStatus } from "../api/fetchApi";
 import {
 	useRegisteredSurveyQuery,
 	useSurveySession,
@@ -15,16 +16,15 @@ export function useSurveyFetch(surveyId: number | null) {
 		enabled,
 		queryFn: async ({ signal }) => {
 			if (surveyId === null) throw new Error("A survey ID is required");
-			const { data, status } = await client.getSurvey(surveyId, { signal });
-			if (status !== 200 || data?.id === undefined) {
-				throw new ApiError(
-					status === 404
-						? "Looks like that survey does not exist"
-						: "Something did not go as planned",
-					status,
-				);
-			}
-			return data;
+			const response = await client.getSurvey(surveyId, { signal });
+			const data = dataForStatus(response, 200);
+			if (data !== undefined) return data;
+			throw new ApiError(
+				response.status === 404
+					? "Looks like that survey does not exist"
+					: "Something did not go as planned",
+				response.status,
+			);
 		},
 	});
 	return {

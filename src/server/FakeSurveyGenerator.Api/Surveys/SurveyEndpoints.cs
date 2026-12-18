@@ -41,7 +41,8 @@ internal static class SurveyEndpoints
 
             surveyGroup.MapDelete("/{id:int}", DeleteSurvey)
                 .WithName(nameof(DeleteSurvey))
-                .WithSummary("Deletes a Survey owned by the current user");
+                .WithSummary("Deletes a Survey owned by the current user")
+                .ProducesProblem(StatusCodes.Status404NotFound);
         }
     }
 

@@ -1,12 +1,6 @@
-import { getFakeSurveyGeneratorAPI } from "../api/generated";
+import { createApiClient } from "../api/createApiClient";
 
-export function testApiClient(
-	transport = (request: Request) => fetch(request),
-) {
-	return getFakeSurveyGeneratorAPI((input, init) =>
-		transport(new Request(input, init)),
-	);
-}
+export { createApiClient as testApiClient };
 
 type MockResponse = {
 	status?: number;
@@ -17,7 +11,7 @@ type MockResponse = {
 export function mockApiClient(
 	apiCall: (url: string, options?: RequestInit) => Promise<MockResponse>,
 ) {
-	return testApiClient(async (request) => {
+	return createApiClient(async (request) => {
 		const url = new URL(request.url).pathname.slice(1);
 		const body = await request.text();
 		const result =

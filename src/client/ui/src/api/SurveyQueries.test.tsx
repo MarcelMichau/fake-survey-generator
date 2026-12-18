@@ -96,11 +96,11 @@ describe("Survey query lifecycle", () => {
 			.not.toBeInTheDocument();
 	});
 
-	it("clears displayed stale data after a refresh fails", async () => {
+	it("clears stale data and shows an API error for a non-JSON refresh failure", async () => {
 		const fetch = vi
 			.fn()
 			.mockResolvedValueOnce(response(survey))
-			.mockResolvedValue(response({}, 403));
+			.mockResolvedValue(new Response("<h1>Bad Gateway</h1>", { status: 502 }));
 		vi.mocked(useApiClient).mockReturnValue(testApiClient(fetch));
 		const screen = await render(<Detail id={1} />);
 		await expect.element(screen.getByText(survey.topic)).toBeInTheDocument();
