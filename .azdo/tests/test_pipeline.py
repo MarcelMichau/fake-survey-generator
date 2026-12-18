@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -115,7 +116,8 @@ class ScriptTests(unittest.TestCase):
                         IMAGE_DIGEST=f"{IMAGE}@{DIGEST}", MOCK_REGISTRY=REGISTRY,
                         MOCK_IMAGE=f"{IMAGE}:{RELEASE}", MOCK_DIGEST=DIGEST,
                         COMMAND_LOG=self.log.as_posix(),
-                        TEST_RESULTS_DIRECTORY=(self.directory / "results").as_posix())
+                        TEST_RESULTS_DIRECTORY=(self.directory / "results").as_posix(),
+                        PYTHON=sys.executable)
         self.env["PATH"] = str(self.directory) + os.pathsep + os.environ["PATH"]
         self.mock("azd", '''
 printf '%s\n' "azd $*" >> "$COMMAND_LOG"
@@ -203,6 +205,42 @@ echo "$MOCK_DIGEST"
         result = self.run_script("select-test-results.sh")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("BackendTestResultsPattern]merged/*.trx", result.stdout)
+
+    def test_merged_result_files_are_copied_to_the_execution_id_layout_publishing_reads(self):
+        execution_id = "0f04f189-06f1-401b-bc14-4f88fe1cb16b"
+        merged = self.directory / "results/merged"
+        relocated = merged / "Merged_TRX_report.abc/In/2" / execution_id / "agent"
+        relocated.mkdir(parents=True)
+        (relocated / "page.png").write_bytes(b"screenshot")
+        (merged / "merged-abc.trx").write_text(f'''<?xml version="1.0" encoding="utf-8"?>
+<TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <TestSettings><Deployment runDeploymentRoot="Merged_TRX_report.abc" /></TestSettings>
+  <Results>
+    <UnitTestResult executionId="{execution_id}" relativeResultsDirectory="2/{execution_id}">
+      <ResultFiles>
+        <ResultFile path="agent/page.png" />
+        <ResultFile path="agent/missing.log" />
+        <ResultFile path="../../escape.txt" />
+      </ResultFiles>
+    </UnitTestResult>
+  </Results>
+</TestRun>''')
+        result = self.run_script("select-test-results.sh")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Aligned 1 per-test result file(s) in merged-abc.trx", result.stdout)
+        expected = merged / "Merged_TRX_report.abc/In" / execution_id / "agent"
+        self.assertEqual((expected / "page.png").read_bytes(), b"screenshot")
+        self.assertFalse((expected / "missing.log").exists())
+        self.assertNotIn("task.logissue", result.stdout)
+
+    def test_unreadable_merged_report_does_not_fail_result_selection(self):
+        merged = self.directory / "results/merged"
+        merged.mkdir(parents=True)
+        (merged / "merged.trx").write_text("<TestRun>")
+        result = self.run_script("select-test-results.sh")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("BackendTestResultsPattern]merged/*.trx", result.stdout)
+        self.assertIn("task.logissue type=warning]Could not align merged TRX result files", result.stdout)
 
     def test_coverage_prefers_merged_without_duplicate_attachment_copies(self):
         results = self.directory / "results"
