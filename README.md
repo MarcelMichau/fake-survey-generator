@@ -271,7 +271,7 @@ Run `dotnet tool run aspire run` from the repository root, or follow the IDE ste
 
 ## API contracts and UI queries
 
-The UI's API types in `src/client/ui/src/api/generated.d.ts` are generated from the API's native OpenAPI document.
+Orval generates the UI's Fetch client and TypeScript types in `src/client/ui/src/api/generated.ts` from the API's OpenAPI 3.1 document.
 After changing endpoints or DTOs, run these commands from the repository root:
 
 ```sh
@@ -282,11 +282,12 @@ npm run check:api --prefix src/client/ui
 ```
 
 Generation builds the API using the SDK in `global.json`; SQL Server, Redis, Dapr and identity-provider secrets
-are not needed. Commit the generated declaration file. CI checks for contract drift and builds the UI before
-running browser tests. The generator has a separate tooling package because its compiler API currently requires
-TypeScript 5; the UI continues to use TypeScript 7.
+are not needed. Commit the generated client file. CI checks for contract drift and builds the UI before
+running browser tests. Orval is installed in the separate tooling package, and the UI type-checks the generated
+client with TypeScript 7.
 
-`openapi-fetch` provides typed requests and responses. TanStack Query shares requests, cancels abandoned reads,
+The authenticated client adds an Auth0 bearer token and forwards the request's abort signal.
+TanStack Query shares requests, cancels abandoned reads,
 and updates or invalidates survey caches after creation and deletion. Each authenticated session has its own
 query client; changing users or logging out clears the previous cache. Queries and mutations do not retry
 automatically, and user registration must complete before survey actions become available.

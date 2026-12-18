@@ -22,7 +22,8 @@ internal static class SurveyEndpoints
 
             surveyGroup.MapGet("/{id:int}", GetSurvey)
                 .WithName(nameof(GetSurvey))
-                .WithSummary("Retrieves a specific Survey");
+                .WithSummary("Retrieves a specific Survey")
+                .ProducesProblem(StatusCodes.Status404NotFound);
 
             surveyGroup.MapGet("/user", GetUserSurveys)
                 .WithName(nameof(GetUserSurveys))

@@ -26,11 +26,9 @@ export function useUserSurveys(enabled: boolean) {
 		queryKey: surveyKeys.list(userId),
 		enabled,
 		queryFn: async ({ signal }) => {
-			const { data, response } = await client.GET("/api/survey/user", {
-				signal,
-			});
-			if (!response.ok || !data)
-				throw new ApiError("Failed to fetch surveys", response.status);
+			const { data, status } = await client.getUserSurveys({ signal });
+			if (status !== 200 || !Array.isArray(data))
+				throw new ApiError("Failed to fetch surveys", status);
 			return data;
 		},
 	});
@@ -42,15 +40,14 @@ export function useCreateSurvey() {
 	const session = useSurveySession();
 	return useRegisteredSurveyMutation({
 		mutationFn: async (body: CreateSurveyCommand) => {
-			const { data, error, response } = await client.POST("/api/survey", {
-				body,
+			const { data, status } = await client.createSurvey(body, {
 				signal: session.signal,
 			});
-			if (response.status !== 201 || !data) {
+			if (status !== 201 || data?.id === undefined) {
 				throw new ApiError(
 					"Please try again or create an issue on GitHub",
-					response.status,
-					response.status === 422 ? validationFields(error) : [],
+					status,
+					status === 422 ? validationFields(data) : [],
 				);
 			}
 			return data;
@@ -72,15 +69,14 @@ export function useAnalyzeSurvey() {
 	const session = useSurveySession();
 	return useRegisteredSurveyMutation({
 		mutationFn: async (body: AnalyzeSurveyCommand) => {
-			const { data, error, response } = await client.POST(
-				"/api/survey/analyze",
-				{ body, signal: session.signal },
-			);
-			if (!response.ok || !data) {
+			const { data, status } = await client.analyzeSurvey(body, {
+				signal: session.signal,
+			});
+			if (status !== 200 || !data?.warnings) {
 				throw new ApiError(
 					"Survey analysis is temporarily unavailable. Please try again.",
-					response.status,
-					response.status === 422 ? validationFields(error) : [],
+					status,
+					status === 422 ? validationFields(data) : [],
 				);
 			}
 			return data;
@@ -94,12 +90,11 @@ export function useDeleteSurvey() {
 	const session = useSurveySession();
 	return useRegisteredSurveyMutation({
 		mutationFn: async (id: number) => {
-			const { response } = await client.DELETE("/api/survey/{id}", {
-				params: { path: { id } },
+			const { status } = await client.deleteSurvey(id, {
 				signal: session.signal,
 			});
-			if (!response.ok)
-				throw new ApiError("Failed to delete survey", response.status);
+			if (status < 200 || status >= 300)
+				throw new ApiError("Failed to delete survey", status);
 			return id;
 		},
 		onCacheSync: async (id) => {

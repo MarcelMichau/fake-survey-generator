@@ -1,5 +1,4 @@
 import { useAuth0 } from "@auth0/auth0-react";
-import createClient from "openapi-fetch";
 import { act, StrictMode, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
@@ -12,9 +11,8 @@ import {
 	useUserSurveys,
 } from "../hooks/useSurveys";
 import { useUserRegistration } from "../hooks/useUserRegistration";
-import { mockApiClient } from "../test/mock-api-client";
+import { mockApiClient, testApiClient } from "../test/mock-api-client";
 import { ApiQueryProvider } from "./ApiQueryProvider";
-import type { paths } from "./generated";
 
 vi.mock("../hooks/useApiClient");
 
@@ -352,9 +350,7 @@ describe("Authenticated Survey readiness", () => {
 				);
 			});
 		});
-		vi.mocked(useApiClient).mockReturnValue(
-			createClient<paths>({ baseUrl: window.location.origin, fetch }),
-		);
+		vi.mocked(useApiClient).mockReturnValue(testApiClient(fetch));
 		const probe = await mountWorkflow();
 		await expect.poll(() => requestSignal).toBeDefined();
 		try {
@@ -390,9 +386,7 @@ describe("Authenticated Survey readiness", () => {
 				);
 			});
 		});
-		vi.mocked(useApiClient).mockReturnValue(
-			createClient<paths>({ baseUrl: window.location.origin, fetch }),
-		);
+		vi.mocked(useApiClient).mockReturnValue(testApiClient(fetch));
 		const probe = await mountWorkflow(false);
 		await expect
 			.element(probe.screen.getByText("Registered"))

@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "../api/ApiError";
-import { publicClient } from "../api/publicClient";
+import { getFakeSurveyGeneratorAPI } from "../api/generated";
+
+const { getVersionInformation } = getFakeSurveyGeneratorAPI();
 
 const badge =
 	"border-2 border-line bg-panel px-2 py-0.5 font-mono text-xs uppercase text-paper";
@@ -10,11 +12,11 @@ const VersionInfo = () => {
 		queryKey: ["api-version"],
 		staleTime: Infinity,
 		queryFn: async ({ signal }) => {
-			const { data, response } = await publicClient.GET("/api/admin/version", {
+			const { data, status } = await getVersionInformation({
 				signal,
 			});
-			if (!response.ok || !data)
-				throw new ApiError("API version unavailable", response.status);
+			if (status !== 200 || !data?.assemblyFileVersion)
+				throw new ApiError("API version unavailable", status);
 			return data;
 		},
 	});

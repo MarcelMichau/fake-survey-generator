@@ -39,14 +39,12 @@ export function SurveySession({
 			if (!userId)
 				throw new ApiError("User registration requires authentication.", 0);
 			signal.throwIfAborted();
-			const { data, response } = await client.POST("/api/user/register", {
-				signal,
-			});
+			const { data, status } = await client.register({ signal });
 			signal.throwIfAborted();
-			if (!response.ok || !data) {
+			if ((status !== 200 && status !== 201) || data?.id === undefined) {
 				throw new ApiError(
 					"Oops, something went wrong with registering a user.",
-					response.status,
+					status,
 				);
 			}
 			return data;

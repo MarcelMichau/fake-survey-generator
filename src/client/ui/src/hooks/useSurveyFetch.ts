@@ -15,16 +15,13 @@ export function useSurveyFetch(surveyId: number | null) {
 		enabled,
 		queryFn: async ({ signal }) => {
 			if (surveyId === null) throw new Error("A survey ID is required");
-			const { data, response } = await client.GET("/api/survey/{id}", {
-				params: { path: { id: surveyId } },
-				signal,
-			});
-			if (!response.ok || !data) {
+			const { data, status } = await client.getSurvey(surveyId, { signal });
+			if (status !== 200 || data?.id === undefined) {
 				throw new ApiError(
-					response.status === 404
+					status === 404
 						? "Looks like that survey does not exist"
 						: "Something did not go as planned",
-					response.status,
+					status,
 				);
 			}
 			return data;
