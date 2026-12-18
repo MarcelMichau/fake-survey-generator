@@ -107,15 +107,15 @@
       },
       "TUnit": {
         "type": "Direct",
-        "requested": "[1.94.1, )",
-        "resolved": "1.94.1",
-        "contentHash": "4E3racWFAMaEtrvhB5ZlpmxJBt/nES/978ueeRpzpeahGFSldidRaOrg9A/zatxvem2nuWVS8Nzrc5jgeHWS5A==",
+        "requested": "[1.95.4, )",
+        "resolved": "1.95.4",
+        "contentHash": "uiCf53ROPCWGhJFILh/KcG8SzMEsRiJ9fj0sHEwS2/AMi3eb2FvrkD1NsAALHMOQEcO5iqXNJ2gLBYLIIu0/QQ==",
         "dependencies": {
           "Microsoft.Testing.Extensions.CodeCoverage": "18.12.0",
           "Microsoft.Testing.Extensions.Telemetry": "2.5.3",
           "Microsoft.Testing.Extensions.TrxReport": "2.5.3",
-          "TUnit.Assertions": "1.94.1",
-          "TUnit.Engine": "1.94.1"
+          "TUnit.Assertions": "1.95.4",
+          "TUnit.Engine": "1.95.4"
         }
       },
       "Aspire.Hosting": {
@@ -1169,23 +1169,23 @@
       },
       "TUnit.Assertions": {
         "type": "Transitive",
-        "resolved": "1.94.1",
-        "contentHash": "IOqJRhFC2BRcahcvRKQaFWaATdq3yL/U0j+Teo+NWKVKsfLK8FkXkuaTbJRzlnul+5OT/PHPPWhApMPJhnVa/g=="
+        "resolved": "1.95.4",
+        "contentHash": "Z30oLaTDNCha0/zzWhvcqLDy2slSZ9wvPfNQoS+Qhem14HaraBdCXoQgYHlTgLpk+cXJ3fQDp8QyRtFTW1XVNg=="
       },
       "TUnit.Core": {
         "type": "Transitive",
-        "resolved": "1.94.1",
-        "contentHash": "xcziB/ga6D+lIxkYMGtujy3H2g0VkQX8RGXK0ize6hsziR2Ic9Q29HKIP9i/o3Bi9I93FIeyk3kDypGsg7wzCQ=="
+        "resolved": "1.95.4",
+        "contentHash": "sfaBXC5vUtBAFArHTUqgnlaY9Y7k7sxfgLyYRZdz4fIR32PcQhwcc4MA20xOZXV8No+SX7WyqepeFC3AAQqFlA=="
       },
       "TUnit.Engine": {
         "type": "Transitive",
-        "resolved": "1.94.1",
-        "contentHash": "Eqmh+8pnA9zaFAI0QL9DMcv574cIUd3GTkKxRLU+VYSD9HskodBOMUAJluMCtuESa/Hym+Ym+n6AdKDuEz1ssQ==",
+        "resolved": "1.95.4",
+        "contentHash": "JtOYDNStp02AknDsl8+L+u9mAjfh1dS0957Xlb1150dyCExeRbX5sT4d+s+xMd8DltxaM3ysUFaqvs+k6hZqsQ==",
         "dependencies": {
           "Microsoft.Testing.Extensions.TrxReport.Abstractions": "2.5.3",
           "Microsoft.Testing.Platform": "2.5.3",
           "Microsoft.Testing.Platform.MSBuild": "2.5.3",
-          "TUnit.Core": "1.94.1"
+          "TUnit.Core": "1.95.4"
         }
       },
       "YamlDotNet": {
@@ -1205,7 +1205,7 @@
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
           "Microsoft.OpenApi": "[3.11.1, )",
           "NetEscapades.AspNetCore.SecurityHeaders": "[1.3.1, )",
-          "Scalar.AspNetCore": "[3.5.1, )"
+          "Scalar.AspNetCore": "[3.5.2, )"
         }
       },
       "fakesurveygenerator.apphost": {
@@ -1248,9 +1248,9 @@
           "Microsoft.Extensions.ServiceDiscovery": "[11.1.0, )",
           "OpenTelemetry.Exporter.OpenTelemetryProtocol": "[1.22.0, )",
           "OpenTelemetry.Extensions.Hosting": "[1.22.0, )",
-          "OpenTelemetry.Instrumentation.AspNetCore": "[1.21.0, )",
-          "OpenTelemetry.Instrumentation.Http": "[1.21.0, )",
-          "OpenTelemetry.Instrumentation.Runtime": "[1.21.0, )"
+          "OpenTelemetry.Instrumentation.AspNetCore": "[1.22.0, )",
+          "OpenTelemetry.Instrumentation.Http": "[1.22.0, )",
+          "OpenTelemetry.Instrumentation.Runtime": "[1.22.0, )"
         }
       },
       "Aspire.Hosting.AppHost": {
@@ -1745,37 +1745,37 @@
       },
       "OpenTelemetry.Instrumentation.AspNetCore": {
         "type": "CentralTransitive",
-        "requested": "[1.21.0, )",
-        "resolved": "1.21.0",
-        "contentHash": "mHX+dOb0uGLGuVJxoKdYTsndz8pNg+Uxe7YqTp6IY3No9tmoLCiUjXf/fI82IrTRnF1PraVzU+VWymzLR1CmFw==",
+        "requested": "[1.22.0, )",
+        "resolved": "1.22.0",
+        "contentHash": "iQNbF/bs5Ra6ty8w+D5IZ6yaSIErt/pNxTbHVBTH9vX1ba7TYCZ5FdHbYtG50XH5DFad3PRQe/VSFiZ3Us0zpg==",
         "dependencies": {
-          "OpenTelemetry.Api.ProviderBuilderExtensions": "[1.21.0, 2.0.0)"
+          "OpenTelemetry.Api.ProviderBuilderExtensions": "[1.22.0, 2.0.0)"
         }
       },
       "OpenTelemetry.Instrumentation.Http": {
         "type": "CentralTransitive",
-        "requested": "[1.21.0, )",
-        "resolved": "1.21.0",
-        "contentHash": "sThY0J9yMUZ4yWX5/JWpRlFN0LedPpA2ZTj35Z2unkxXLcCiXxDmmlL8UkqFDR6I16E+o/bTFC1HPylr/CbJ8A==",
+        "requested": "[1.22.0, )",
+        "resolved": "1.22.0",
+        "contentHash": "FV25aCegveLIbNT7RvOJeq1+CvwmEYTMFJr+OPAw9+6WS+y/LuV6GOTfAqxp4yVDkrKx/VVuLqD4uPV6IwaznQ==",
         "dependencies": {
           "Microsoft.Extensions.Configuration": "11.0.0",
-          "OpenTelemetry.Api.ProviderBuilderExtensions": "[1.21.0, 2.0.0)"
+          "OpenTelemetry.Api.ProviderBuilderExtensions": "[1.22.0, 2.0.0)"
         }
       },
       "OpenTelemetry.Instrumentation.Runtime": {
         "type": "CentralTransitive",
-        "requested": "[1.21.0, )",
-        "resolved": "1.21.0",
-        "contentHash": "CpkfBbVIHR6Jn8QrGwt7RtOEDyKOHL2rs9HL+5ckzvlsvQiJ5lHD/qvB7NqJuFZIvXnACSYB7AD0ycXITPQFPg==",
+        "requested": "[1.22.0, )",
+        "resolved": "1.22.0",
+        "contentHash": "fHlOPP0ySrwQHKFtFC42j32z3CwkTXxDTpxLAQn6wN/SO+6rivh5SOgsJdqAFFIm1HpDFuI0VSSh/E+veighKA==",
         "dependencies": {
-          "OpenTelemetry.Api": "[1.21.0, 2.0.0)"
+          "OpenTelemetry.Api": "[1.22.0, 2.0.0)"
         }
       },
       "Scalar.AspNetCore": {
         "type": "CentralTransitive",
-        "requested": "[3.5.1, )",
-        "resolved": "3.5.1",
-        "contentHash": "XYrit+F3MaTv5krPI1jeUAJyn9gMLNux53tmcbJn+vEfFjA+Bhs6y1yGLGtrp6O898DOGfNtMv5d1GM32RbvQQ=="
+        "requested": "[3.5.2, )",
+        "resolved": "3.5.2",
+        "contentHash": "EPK5a4I4qgITd/G1SOYFIXywVzad7ghnniWKzGwfDNWKHLD8uURYnFW2drl+3Fbi182OTSGAHtaMhQPqpdu27g=="
       },
       "System.Security.Cryptography.Pkcs": {
         "type": "CentralTransitive",
