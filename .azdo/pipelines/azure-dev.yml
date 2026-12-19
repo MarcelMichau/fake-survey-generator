@@ -178,7 +178,7 @@ stages:
               mkdir -p "$HOME/.pki/nssdb"
               certutil -d "$nssdb" -L >/dev/null 2>&1 || certutil -d "$nssdb" -N --empty-password
               dotnet dev-certs https --export-path "$AGENT_TEMPDIRECTORY/aspnetcore-dev.pem" --format PEM
-              certutil -d "$nssdb" -A -t "C,," -n aspnetcore-dev -i "$AGENT_TEMPDIRECTORY/aspnetcore-dev.pem"
+              certutil -d "$nssdb" -A -t "P,," -n aspnetcore-dev -i "$AGENT_TEMPDIRECTORY/aspnetcore-dev.pem"
             displayName: "Test Preparation"
             env:
               DAPR_CLI_VERSION: $(daprCliVersion)

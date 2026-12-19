@@ -88,7 +88,7 @@ class PipelineStructureTests(unittest.TestCase):
     def test_browser_trusts_the_development_certificate(self):
         preparation = PIPELINE.split('displayName: "Test Preparation"', 1)[0].rsplit("- script: |", 1)[1]
         self.assertIn("dotnet dev-certs https --trust", preparation)
-        self.assertIn('certutil -d "$nssdb" -A -t "C,," -n aspnetcore-dev', preparation)
+        self.assertIn('certutil -d "$nssdb" -A -t "P,," -n aspnetcore-dev', preparation)
 
     def test_ui_diagnostics_are_published_only_as_test_attachments(self):
         self.assertNotIn("ui-diagnostics", PIPELINE)
