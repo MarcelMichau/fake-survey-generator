@@ -9,7 +9,10 @@ using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
 using NSubstitute;
 
 namespace FakeSurveyGenerator.Application.Tests.Features.Surveys;
@@ -217,5 +220,67 @@ public sealed class GetSurveyDetailQueryTests
 
         await Assert.That(result.Error).IsEqualTo(Errors.General.NotFound());
         await Assert.That(cached).IsEqualTo("created later");
+    }
+
+    [Test]
+    public async Task GivenSurveyIdWhichDoesNotExist_WhenCallingHandle_ThenCacheShouldNotBeEvicted()
+    {
+        var cache = TestFixture.GetHybridCache();
+        var handler = new GetSurveyDetailQueryHandler(Fixture.Context, _mockUserService, cache, _mockValidator);
+
+        var result = await handler.Handle(new GetSurveyDetailQuery(100), CancellationToken.None);
+
+        await Assert.That(result.Error).IsEqualTo(Errors.General.NotFound());
+        await Assert.That(cache.RemovedKeys).IsEmpty();
+    }
+
+    [Test]
+    public async Task GivenSurveyIdWhichDoesNotExist_WhenCallingHandle_ThenNothingShouldBeWrittenToTheSharedCache()
+    {
+        const int id = 100;
+        var sharedCache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
+        using var services = ReplicaServices(sharedCache);
+        var handler = new GetSurveyDetailQueryHandler(Fixture.Context, _mockUserService,
+            services.GetRequiredService<HybridCache>(), _mockValidator);
+
+        var result = await handler.Handle(new GetSurveyDetailQuery(id), CancellationToken.None);
+
+        await Assert.That(result.Error).IsEqualTo(Errors.General.NotFound());
+        await Assert.That(await sharedCache.GetAsync($"survey:{id}")).IsNull();
+    }
+
+    [Test]
+    public async Task GivenSurveyCachedByTwoReplicas_WhenOneReplicaDeletesIt_ThenTheOtherReplicaShouldReturnNotFound()
+    {
+        const int id = 1;
+        var sharedCache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
+        using var firstReplica = ReplicaServices(sharedCache);
+        using var secondReplica = ReplicaServices(sharedCache);
+        var firstCache = firstReplica.GetRequiredService<HybridCache>();
+        var secondCache = secondReplica.GetRequiredService<HybridCache>();
+
+        var firstHandler = new GetSurveyDetailQueryHandler(Fixture.Context, _mockUserService, firstCache, _mockValidator);
+        var secondHandler = new GetSurveyDetailQueryHandler(Fixture.Context, _mockUserService, secondCache, _mockValidator);
+
+        await Assert.That((await firstHandler.Handle(new GetSurveyDetailQuery(id), CancellationToken.None)).IsSuccess).IsTrue();
+        await Assert.That((await secondHandler.Handle(new GetSurveyDetailQuery(id), CancellationToken.None)).IsSuccess).IsTrue();
+
+        var deleteValidator = Substitute.For<IValidator<DeleteSurveyCommand>>();
+        deleteValidator.ValidateAsync(Arg.Any<DeleteSurveyCommand>(), Arg.Any<CancellationToken>())
+            .Returns(new ValidationResult());
+        var deleteHandler = new DeleteSurveyCommandHandler(Fixture.Context, _mockUserService, firstCache, deleteValidator);
+        await Assert.That((await deleteHandler.Handle(new DeleteSurveyCommand(id), CancellationToken.None)).IsSuccess).IsTrue();
+
+        var result = await secondHandler.Handle(new GetSurveyDetailQuery(id), CancellationToken.None);
+
+        await Assert.That(result.Error).IsEqualTo(Errors.General.NotFound());
+    }
+
+    private static ServiceProvider ReplicaServices(IDistributedCache sharedCache)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(sharedCache);
+        services.AddHybridCache();
+        return services.BuildServiceProvider();
     }
 }

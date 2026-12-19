@@ -32,7 +32,7 @@ public sealed class GetSurveyDetailQueryHandler(
     private static readonly HybridCacheEntryOptions CacheEntryOptions = new()
     {
         Expiration = TimeSpan.FromMinutes(5),
-        LocalCacheExpiration = TimeSpan.FromSeconds(30)
+        Flags = HybridCacheEntryFlags.DisableLocalCache
     };
 
     private readonly HybridCache _cache = cache ?? throw new ArgumentNullException(nameof(cache));
@@ -57,18 +57,18 @@ public sealed class GetSurveyDetailQueryHandler(
 
         var key = SurveyKey(request.Id);
 
-        var survey = await _cache.GetOrCreateAsync(key, async token =>
+        SurveyModel survey;
+        try
         {
-            var survey = await _surveyContext.Surveys
-                .AsNoTracking()
-                .SelectToModel()
-                .FirstOrDefaultAsync(s => s.Id == request.Id, token);
-            return survey;
-        }, CacheEntryOptions, cancellationToken: cancellationToken);
-
-        if (survey is null)
+            survey = await _cache.GetOrCreateAsync(key, async token =>
+                await _surveyContext.Surveys
+                    .AsNoTracking()
+                    .SelectToModel()
+                    .FirstOrDefaultAsync(s => s.Id == request.Id, token)
+                ?? throw new SurveyNotFoundException(), CacheEntryOptions, cancellationToken: cancellationToken);
+        }
+        catch (SurveyNotFoundException)
         {
-            await _cache.RemoveAsync(key, cancellationToken);
             return Errors.General.NotFound(nameof(Survey), request.Id);
         }
 
@@ -78,4 +78,6 @@ public sealed class GetSurveyDetailQueryHandler(
 
         return survey;
     }
+
+    private sealed class SurveyNotFoundException : Exception;
 }
