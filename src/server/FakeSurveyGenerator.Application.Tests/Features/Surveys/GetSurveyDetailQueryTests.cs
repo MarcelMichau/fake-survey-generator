@@ -11,8 +11,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Hybrid;
-using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Options;
 using NSubstitute;
 
 namespace FakeSurveyGenerator.Application.Tests.Features.Surveys;
@@ -238,7 +236,7 @@ public sealed class GetSurveyDetailQueryTests
     public async Task GivenSurveyIdWhichDoesNotExist_WhenCallingHandle_ThenNothingShouldBeWrittenToTheSharedCache()
     {
         const int id = 100;
-        var sharedCache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
+        var sharedCache = new SharedDistributedCache();
         using var services = ReplicaServices(sharedCache);
         var handler = new GetSurveyDetailQueryHandler(Fixture.Context, _mockUserService,
             services.GetRequiredService<HybridCache>(), _mockValidator);
@@ -253,7 +251,7 @@ public sealed class GetSurveyDetailQueryTests
     public async Task GivenSurveyCachedByTwoReplicas_WhenOneReplicaDeletesIt_ThenTheOtherReplicaShouldReturnNotFound()
     {
         const int id = 1;
-        var sharedCache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
+        var sharedCache = new SharedDistributedCache();
         using var firstReplica = ReplicaServices(sharedCache);
         using var secondReplica = ReplicaServices(sharedCache);
         var firstCache = firstReplica.GetRequiredService<HybridCache>();
@@ -264,12 +262,14 @@ public sealed class GetSurveyDetailQueryTests
 
         await Assert.That((await firstHandler.Handle(new GetSurveyDetailQuery(id), CancellationToken.None)).IsSuccess).IsTrue();
         await Assert.That((await secondHandler.Handle(new GetSurveyDetailQuery(id), CancellationToken.None)).IsSuccess).IsTrue();
+        await Assert.That(await sharedCache.GetAsync($"survey:{id}")).IsNotNull();
 
         var deleteValidator = Substitute.For<IValidator<DeleteSurveyCommand>>();
         deleteValidator.ValidateAsync(Arg.Any<DeleteSurveyCommand>(), Arg.Any<CancellationToken>())
             .Returns(new ValidationResult());
         var deleteHandler = new DeleteSurveyCommandHandler(Fixture.Context, _mockUserService, firstCache, deleteValidator);
         await Assert.That((await deleteHandler.Handle(new DeleteSurveyCommand(id), CancellationToken.None)).IsSuccess).IsTrue();
+        await Assert.That(await sharedCache.GetAsync($"survey:{id}")).IsNull();
 
         var result = await secondHandler.Handle(new GetSurveyDetailQuery(id), CancellationToken.None);
 
