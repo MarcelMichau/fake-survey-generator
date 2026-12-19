@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
+using FakeSurveyGenerator.Api.Configuration.SecurityHeaders;
 using Scalar.AspNetCore;
 using System.Net;
 
@@ -17,7 +18,6 @@ internal static class OpenApiConfigurationExtensions
 
             builder.Services.AddOpenApi(options =>
             {
-                options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1;
                 options.AddDocumentTransformer<OAuth2SecuritySchemeTransformer>();
                 options.AddOperationTransformer<AuthorizeOperationTransformer>();
             });
@@ -39,8 +39,6 @@ internal static class OpenApiConfigurationExtensions
                 options.DarkMode = true;
                 options.HideDarkModeToggle = true;
 
-                options.Servers = [];
-
                 options
                     .AddPreferredSecuritySchemes("OAuth2")
                     .AddAuthorizationCodeFlow("OAuth2", flow =>
@@ -50,7 +48,7 @@ internal static class OpenApiConfigurationExtensions
                         flow.SelectedScopes = ["openid", "profile", "email"];
                     })
                     .EnablePersistentAuthentication();
-            });
+            }).WithSecurityHeadersPolicy(SecurityHeadersConfigurationExtensions.ApiDocsPolicy);
 
             return app;
         }

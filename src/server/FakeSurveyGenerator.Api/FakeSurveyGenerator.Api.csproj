@@ -5,7 +5,7 @@
     <DockerfileContext>..\..\..</DockerfileContext>
     <OpenApiGenerateDocuments>false</OpenApiGenerateDocuments>
     <OpenApiGenerationEnvironment>Production</OpenApiGenerationEnvironment>
-    <OpenApiGenerateDocumentsOptions>--document-name v1 --file-name api --openapi-version OpenApi3_1</OpenApiGenerateDocumentsOptions>
+    <OpenApiGenerateDocumentsOptions>--document-name v1 --file-name api</OpenApiGenerateDocumentsOptions>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="AspNetCore.HealthChecks.UI.Client" />

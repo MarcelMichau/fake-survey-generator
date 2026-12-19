@@ -21,15 +21,11 @@ var cache = builder.AddRedis("cache")
         }
     });
 
-if (tailnetHost is not null)
+builder.OnBeforeStart((_, _) =>
 {
-    cache.WithUrls(context => context.Urls.Add(new ResourceUrlAnnotation
-    {
-        Url = $"https://{tailnetHost}:{Tailnet.RedisInsightPort}/",
-        DisplayText = "Manage (Insights) (tailnet)",
-        DisplayOrder = 1000
-    }));
-}
+    cache.WithTailnetUrls(tailnetHost);
+    return Task.CompletedTask;
+});
 
 var api = builder.AddDotnetProject("api", "../FakeSurveyGenerator.Api/FakeSurveyGenerator.Api.csproj")
     .WithReference(database)

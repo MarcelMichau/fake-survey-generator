@@ -28,6 +28,7 @@ else
         .AddDaprConfiguration()
         .AddAuthenticationConfiguration()
         .AddForwardedHeadersConfiguration()
+        .AddSecurityHeadersConfiguration()
         .AddApplicationServicesConfiguration();
 }
 
