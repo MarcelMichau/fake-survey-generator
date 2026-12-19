@@ -10,14 +10,6 @@ public class EndToEndTests : ContextTest
     public required AcceptanceTestFixture TestFixture { get; init; }
     private HttpClient UiClient => TestFixture.App!.CreateHttpClient("ui", "https");
 
-    public override BrowserNewContextOptions ContextOptions(TestContext testContext)
-    {
-        return new BrowserNewContextOptions
-        {
-            IgnoreHTTPSErrors = true
-        };
-    }
-
     [Test]
     public async Task GivenRunningApp_WhenOpeningUiWithPlaywright_ThenIndexPageIsDisplayed(CancellationToken cancellationToken)
     {
