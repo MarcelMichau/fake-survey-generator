@@ -81,6 +81,10 @@ class PipelineStructureTests(unittest.TestCase):
         self.assertIn("failIfCoverageEmpty: true", coverage)
         self.assertIn("--only-shell chromium", PIPELINE)
 
+    def test_container_backed_test_modules_do_not_overlap(self):
+        self.assertIn("--max-parallel-test-modules 1", PIPELINE)
+        self.assertNotIn("ui-load-retries", PIPELINE)
+
     def test_locked_restore_and_simple_migration_tooling(self):
         backend = PIPELINE.split("      - job: Build\n", 1)[1].split("  - stage: BuildTestUI\n", 1)[0]
         self.assertEqual(backend.count("dotnet tool restore"), 1)
