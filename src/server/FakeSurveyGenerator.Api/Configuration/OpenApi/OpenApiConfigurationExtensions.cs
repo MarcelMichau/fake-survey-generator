@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
+using FakeSurveyGenerator.Api.Configuration.SecurityHeaders;
 using Scalar.AspNetCore;
 using System.Net;
 
@@ -50,7 +51,7 @@ internal static class OpenApiConfigurationExtensions
                         flow.SelectedScopes = ["openid", "profile", "email"];
                     })
                     .EnablePersistentAuthentication();
-            });
+            }).WithSecurityHeadersPolicy(SecurityHeadersConfigurationExtensions.ApiDocsPolicy);
 
             return app;
         }

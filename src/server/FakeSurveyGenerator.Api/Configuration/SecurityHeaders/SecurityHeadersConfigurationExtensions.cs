@@ -2,14 +2,25 @@
 
 internal static class SecurityHeadersConfigurationExtensions
 {
+    public const string ApiDocsPolicy = "ApiDocs";
+
+    extension(IHostApplicationBuilder builder)
+    {
+        public IHostApplicationBuilder AddSecurityHeadersConfiguration()
+        {
+            builder.Services.AddSecurityHeaderPolicies(policies => policies
+                .SetDefaultPolicy(policy => policy.AddCrossOriginOpenerPolicy(x => x.SameOrigin()))
+                .AddPolicy(ApiDocsPolicy, policy => policy.AddCrossOriginOpenerPolicy(x => x.UnsafeNone())));
+
+            return builder;
+        }
+    }
+
     extension(WebApplication app)
     {
         public IApplicationBuilder UseSecurityHeadersConfiguration()
         {
-            var policyCollection = new HeaderPolicyCollection()
-                .AddCrossOriginOpenerPolicy(x => x.UnsafeNone());
-
-            app.UseSecurityHeaders(policyCollection);
+            app.UseSecurityHeaders();
 
             return app;
         }

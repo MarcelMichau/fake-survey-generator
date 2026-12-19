@@ -28,4 +28,26 @@ public sealed class OpenApiTests
         await Assert.That(document).IsNotNull();
         await Assert.That(document!.RootElement.GetProperty("openapi").GetString()).IsEqualTo("3.1.2");
     }
+
+    [Test]
+    [Arguments("/api-docs")]
+    [Arguments("/api-docs/v1")]
+    public async Task GivenAnyUser_WhenRequestingApiDocs_ThenOpenerPolicyShouldAllowTheSignInPopup(string path)
+    {
+        var response = await Client.GetAsync(path);
+        response.EnsureSuccessStatusCode();
+
+        await Assert.That(response.Headers.GetValues("Cross-Origin-Opener-Policy").Single()).IsEqualTo("unsafe-none");
+    }
+
+    [Test]
+    [Arguments("/")]
+    [Arguments("/openapi/v1.json")]
+    public async Task GivenAnyUser_WhenRequestingOutsideApiDocs_ThenOpenerPolicyShouldBeSameOrigin(string path)
+    {
+        var response = await Client.GetAsync(path);
+        response.EnsureSuccessStatusCode();
+
+        await Assert.That(response.Headers.GetValues("Cross-Origin-Opener-Policy").Single()).IsEqualTo("same-origin");
+    }
 }
