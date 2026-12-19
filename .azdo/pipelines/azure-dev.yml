@@ -210,14 +210,6 @@ stages:
               failTaskOnFailedTests: true
               failTaskOnMissingResultsFile: true
 
-          - task: PublishPipelineArtifact@1
-            displayName: "Publish UI Test Diagnostics"
-            condition: failed()
-            continueOnError: true
-            inputs:
-              targetPath: "$(Agent.TempDirectory)/backend-tests/ui-diagnostics"
-              artifact: "ui-diagnostics-$(System.JobAttempt)"
-
           - task: PublishCodeCoverageResults@2
             displayName: "Publish Backend Code Coverage"
             condition: succeededOrFailed()
