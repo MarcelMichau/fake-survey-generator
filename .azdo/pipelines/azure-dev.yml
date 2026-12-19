@@ -172,6 +172,13 @@ stages:
               dapr --version
 
               SSL_CERT_DIR="$HOME/.aspnet/dev-certs/trust" dotnet dev-certs https --trust
+
+              command -v certutil >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq libnss3-tools; }
+              nssdb="sql:$HOME/.pki/nssdb"
+              mkdir -p "$HOME/.pki/nssdb"
+              certutil -d "$nssdb" -L >/dev/null 2>&1 || certutil -d "$nssdb" -N --empty-password
+              dotnet dev-certs https --export-path "$AGENT_TEMPDIRECTORY/aspnetcore-dev.pem" --format PEM
+              certutil -d "$nssdb" -A -t "P,," -n aspnetcore-dev -i "$AGENT_TEMPDIRECTORY/aspnetcore-dev.pem"
             displayName: "Test Preparation"
             env:
               DAPR_CLI_VERSION: $(daprCliVersion)
@@ -188,18 +195,9 @@ stages:
               publishTestResults: false
               arguments: >-
                 --no-build --configuration Debug --coverage --report-trx
+                --max-parallel-test-modules 1
                 --results-directory "$(Agent.TempDirectory)/backend-tests"
             displayName: "Run Tests"
-
-          - script: |
-              retries="$(Agent.TempDirectory)/backend-tests/ui-load-retries.log"
-              if [[ -f "$retries" ]]; then
-                while IFS= read -r line; do echo "##vso[task.logissue type=warning]$line"; done < "$retries"
-              else
-                echo "No UI load retries."
-              fi
-            displayName: "Report UI Load Retries"
-            condition: succeededOrFailed()
 
           - script: bash .azdo/scripts/select-test-results.sh
             displayName: "Select non-duplicated backend test and coverage reports"
@@ -218,14 +216,6 @@ stages:
               publishRunAttachments: true
               failTaskOnFailedTests: true
               failTaskOnMissingResultsFile: true
-
-          - task: PublishPipelineArtifact@1
-            displayName: "Publish UI Test Diagnostics"
-            condition: failed()
-            continueOnError: true
-            inputs:
-              targetPath: "$(Agent.TempDirectory)/backend-tests/ui-diagnostics"
-              artifact: "ui-diagnostics-$(System.JobAttempt)"
 
           - task: PublishCodeCoverageResults@2
             displayName: "Publish Backend Code Coverage"

@@ -81,6 +81,18 @@ class PipelineStructureTests(unittest.TestCase):
         self.assertIn("failIfCoverageEmpty: true", coverage)
         self.assertIn("--only-shell chromium", PIPELINE)
 
+    def test_container_backed_test_modules_do_not_overlap(self):
+        self.assertIn("--max-parallel-test-modules 1", PIPELINE)
+        self.assertNotIn("ui-load-retries", PIPELINE)
+
+    def test_browser_trusts_the_development_certificate(self):
+        preparation = PIPELINE.split('displayName: "Test Preparation"', 1)[0].rsplit("- script: |", 1)[1]
+        self.assertIn("dotnet dev-certs https --trust", preparation)
+        self.assertIn('certutil -d "$nssdb" -A -t "P,," -n aspnetcore-dev', preparation)
+
+    def test_ui_diagnostics_are_published_only_as_test_attachments(self):
+        self.assertNotIn("ui-diagnostics", PIPELINE)
+
     def test_locked_restore_and_simple_migration_tooling(self):
         backend = PIPELINE.split("      - job: Build\n", 1)[1].split("  - stage: BuildTestUI\n", 1)[0]
         self.assertEqual(backend.count("dotnet tool restore"), 1)
