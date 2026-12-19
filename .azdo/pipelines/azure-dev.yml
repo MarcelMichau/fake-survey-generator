@@ -210,14 +210,6 @@ stages:
               failTaskOnFailedTests: true
               failTaskOnMissingResultsFile: true
 
-          - task: PublishCodeCoverageResults@2
-            displayName: "Publish Backend Code Coverage"
-            condition: succeededOrFailed()
-            inputs:
-              summaryFileLocation: "$(Agent.TempDirectory)/backend-tests/$(BackendCoveragePattern)"
-              pathToSources: "$(Build.SourcesDirectory)"
-              failIfCoverageEmpty: true
-
           - script: bash .azdo/scripts/report-disk-usage.sh "After tests"
             displayName: "Measure disk usage after tests"
             condition: always()
