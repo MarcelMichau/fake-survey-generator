@@ -20,7 +20,7 @@ internal static class Tailnet
 
             foreach (var url in context.Urls)
             {
-                if (!Uri.TryCreate(url.Url, UriKind.Absolute, out var uri)
+                if (!TryResolve(url, out var uri)
                     || uri.Scheme != Uri.UriSchemeHttps
                     || !uri.IsLoopback
                     || !PublishedPorts.Contains(uri.Port))
@@ -42,5 +42,16 @@ internal static class Tailnet
                 context.Urls.Add(tailnetUrl);
             }
         });
+    }
+
+    private static bool TryResolve(ResourceUrlAnnotation url, out Uri uri)
+    {
+        if (Uri.TryCreate(url.Url, UriKind.Absolute, out uri!) && uri.Scheme.StartsWith(Uri.UriSchemeHttp))
+        {
+            return true;
+        }
+
+        return url.Endpoint is { IsAllocated: true } endpoint
+            && Uri.TryCreate(new Uri(endpoint.Url), url.Url, out uri!);
     }
 }
