@@ -18,7 +18,6 @@ internal static class OpenApiConfigurationExtensions
 
             builder.Services.AddOpenApi(options =>
             {
-                options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1;
                 options.AddDocumentTransformer<OAuth2SecuritySchemeTransformer>();
                 options.AddOperationTransformer<AuthorizeOperationTransformer>();
             });
@@ -39,8 +38,6 @@ internal static class OpenApiConfigurationExtensions
 
                 options.DarkMode = true;
                 options.HideDarkModeToggle = true;
-
-                options.Servers = [];
 
                 options
                     .AddPreferredSecuritySchemes("OAuth2")
