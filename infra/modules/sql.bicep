@@ -89,7 +89,7 @@ resource sqlDatabaseRoles 'Microsoft.Resources/deploymentScripts@2023-08-01' = {
   ]
   kind: 'AzurePowerShell'
   properties: {
-    azPowerShellVersion: '17.0'
+    azPowerShellVersion: '17.1'
     retentionInterval: 'PT1H'
     storageAccountSettings: {
       storageAccountName: deploymentScriptStorageAccountName
